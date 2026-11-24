@@ -1,0 +1,59 @@
+
+# 📋 ADMIN – Modifiche e miglioramenti
+
+## 🚗 MacchinaPage
+- [x] Specificare le unità di misura dei valori visualizzati.
+- [x] Rimuovere la visualizzazione dei colori.
+- [x] Inserire una **DropDownList** per la selezione del tipo di macchina.
+- [x] Rimuovere i filtri relativi a velocità, carburante e agli altri parametri tecnici.
+- [x] Aggiungere in `ModalitaNitro` una descrizione esplicativa del funzionamento del nitro, seguendo lo stesso approccio utilizzato per la partecipazione ai campionati in `MacchinePiste`.
+
+## 🏁 Piste
+- [x] Inserire una **DropDownList** per la selezione del tipo di terreno.
+- [x] Rimuovere il filtro relativo alla lunghezza della pista.
+- [x] Specificare le unità di misura dei valori visualizzati.
+
+## 👤 Piloti
+- [x] Aggiungere un sistema di **esperienza** per i piloti.
+- [ ] Incrementare automaticamente l'esperienza dopo ogni gara o torneo.
+- [ ] Fare in modo che l'esperienza acquisita influisca sulle prestazioni delle macchine utilizzate dal pilota.
+
+## 🏆 Campionati
+- [x] Aggiungere una **DropDownList** per ciascun filtro disponibile, migliorando la selezione e la ricerca delle piste.
+- [ ] Quando creo un campionato le date di partenza di ogni pista devo essere di default quelle dell'inizio della DataInizio del campionato.
+- [ ] Modificare le frecce della relationalModal in modo che si distinguano( attraverso un titolo/ simbolo diversi)
+- [ ] Sistemare il tasto esporta in modo che salvi anche le piste che fanno parte dei campionati.
+
+## 🚘 MacchinePiste
+- [x] Aggiungere una **DropDownList** per tutti i filtri necessari.
+- [x] Rimuovere i filtri superflui o poco utili.
+
+## 🔗 MacchineCampionati
+- [ ] Spostare la sezione `MacchineCampionati` all'interno della sezione **Campionati**.
+- [ ] Integrare in Campionati entrambe le `RelationalModal`:
+  - Relazione con le **Piste**.
+  - Relazione con le **Macchine**.
+- [ ] Implementare un sistema di richiesta di iscrizione ai campionati:
+  1. L'utente invia una richiesta di iscrizione a un campionato.
+  2. La richiesta viene notificata all'amministratore.
+  3. L'amministratore può decidere se **accettare o rifiutare** la richiesta.
+  4. L'iscrizione viene confermata solamente dopo l'approvazione dell'amministratore.
+
+---
+## 🪵log
+- [x] dare dei nomi che abbiano senso:
+- MacchinaPiste -> risultati
+- MacchineCampionati -> IscrizioniCampionati
+- [x] togliere i filtri inutili
+- [x] mettere le DropDownList nei filtri
+
+## 👥 Users
+
+# Login
+- [] aggiungere unsistema di login
+
+
+
+
+*Sezione da definire: funzionalità e modifiche da specificare.*
+

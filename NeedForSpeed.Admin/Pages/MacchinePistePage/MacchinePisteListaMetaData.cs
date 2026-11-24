@@ -56,8 +56,8 @@ namespace NeedForSpeed.Admin.Pages.MacchinePistePage
         [Filter(Name = "Posizione finale", Order = 12)]
         public short posizioneFinale { get; set; }
 
-        [Display(Name = "Data Di creazione", Order = 13)]
-        [Filter(Name = "Data Di creazione", Order = 13)]
+        [Display(Name = "Data di Partecipazione", Order = 13)]
+        [Filter(Name = "Data di Partecipazione", Order = 13)]
         [DisplayField(Format = "dd/MM/yyyy")]
         public DateTime DataInizio { get; set; }
         

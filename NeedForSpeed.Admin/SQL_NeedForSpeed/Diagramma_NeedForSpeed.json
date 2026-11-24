@@ -1,0 +1,300 @@
+{
+  "entities": [
+    {
+      "id": "mac",
+      "kind": "entity",
+      "name": "Macchina",
+      "x": -84,
+      "y": 72,
+      "attributes": [
+        {
+          "id": "a1",
+          "name": "Nome",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a2",
+          "name": "Tipo",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a3",
+          "name": "ColorName ",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a4",
+          "name": "ColorValue",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a5",
+          "name": "Velocità",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a8",
+          "name": "SaluteMaxGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a10",
+          "name": "TempoRicaricaGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a11",
+          "name": "ConsumoGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a13",
+          "name": "CarburanteMax",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a15",
+          "name": "ConsumoCarburante",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a17",
+          "name": "TempoRicaricaCarburante",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a18",
+          "name": "ModalitàNitro",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a19",
+          "name": "VelocitàNitro",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a20",
+          "name": "ConsumoNitro",
+          "identifier": true,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "pis",
+      "kind": "entity",
+      "name": "Pista",
+      "x": 480,
+      "y": 72,
+      "attributes": [
+        {
+          "id": "b1",
+          "name": "NomePista",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "b2",
+          "name": "Lunghezza",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "b3",
+          "name": "TipoTerreno",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "fvj75ef",
+      "kind": "entity",
+      "name": "Campionato",
+      "x": 192,
+      "y": -216,
+      "attributes": [
+        {
+          "id": "6gwz74n",
+          "name": "NomeCampionato",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "5hzqt7b",
+          "name": "DataInizio",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "nwelmpb",
+          "name": "Durata",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "g0y476t",
+      "kind": "entity",
+      "name": "Pilota",
+      "x": -528,
+      "y": 72,
+      "attributes": [
+        {
+          "id": "2jin6rj",
+          "name": "Nome",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "6h5zn0f",
+          "name": "Cognome",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "jwwkz62",
+          "name": "Id",
+          "identifier": true,
+          "card": "1,1"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "par",
+      "kind": "relationship",
+      "name": "Partecipa",
+      "x": 192,
+      "y": 72,
+      "attributes": [
+        {
+          "id": "r1",
+          "name": "SecondiTot",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r2",
+          "name": "Finita",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r3",
+          "name": "Distanza",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r4",
+          "name": "VelocitàMediaRegistrata",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r5",
+          "name": "ConsumoMedioRegistrato",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
+      "links": [
+        {
+          "id": "l1",
+          "entityId": "mac",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "724ivjj",
+          "entityId": "pis",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "apbg5jb",
+      "kind": "relationship",
+      "name": "Formato da",
+      "x": 324,
+      "y": -72,
+      "attributes": [],
+      "links": [
+        {
+          "id": "c2bfc09",
+          "entityId": "pis",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "u0chq9h",
+          "entityId": "fvj75ef",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "qp9yhyk",
+      "kind": "relationship",
+      "name": "Assegnato a",
+      "x": -312,
+      "y": 72,
+      "attributes": [],
+      "links": [
+        {
+          "id": "vwwdfic",
+          "entityId": "mac",
+          "card": "1,1",
+          "identifying": false
+        },
+        {
+          "id": "1ix2n9r",
+          "entityId": "g0y476t",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "2asrwmh",
+      "kind": "relationship",
+      "name": "Iscritta a",
+      "x": 60,
+      "y": -72,
+      "attributes": [],
+      "links": [
+        {
+          "id": "fpa6kdi",
+          "entityId": "mac",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "zjo57wg",
+          "entityId": "fvj75ef",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    }
+  ],
+  "generalizations": []
+}

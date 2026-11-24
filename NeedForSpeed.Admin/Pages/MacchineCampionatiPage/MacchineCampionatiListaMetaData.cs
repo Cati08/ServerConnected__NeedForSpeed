@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Blazorise;
+using Microsoft.EntityFrameworkCore;
 using NeedForSpeed.Admin.Models;
 using SmartDynamicBlazor.Attributes;
 using System.ComponentModel;
@@ -20,33 +21,36 @@ namespace NeedForSpeed.Admin.Pages.MacchineCampionatiPage
 
         [Display(Name = "Campionato", Order = 2)]
         [Filter(Name = "Campionato", Order = 2, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Campionati), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
         public string NomeCampionato { get; set; }
 
         [Display(Name = "Macchina", Order = 3)]
         [Filter(Name = "Macchina", Order = 3, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Macchine), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+
         public string NomeMacchina { get; set; }
 
-        [Display(Name = "Tipo", Order = 4)]
-        [Filter(Name = "Tipo", Order = 4, FilterCondition = FilterConditions.Contains)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public string Tipo { get; set; }
 
-        [Display(Name = "Velocità", Order = 5)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public int Velocita { get; set; }
 
-        [Display(Name = "Consumo carburante", Order = 6)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public decimal ConsumoCarburante { get; set; }
 
-        [Display(Name = "Modalità nitro", Order = 7)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public string ModalitaNitro { get; set; }
 
-        [Display(Name = "Velocità nitro", Order = 8)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public int VelocitaNitro { get; set; }
 
-        [Display(Name = "Consumo nitro", Order = 9)]
+        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
         public decimal ConsumoNitro { get; set; }
 
         [Display(Name = "Data inizio", Order = 10)]
         [DisplayField(Format = "dd/MM/yyyy")]
+        [Filter(Name = "Data", Order = 4)] 
         public DateTime? DataInizio { get; set; }
 
     }
