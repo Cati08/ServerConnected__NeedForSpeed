@@ -1,0 +1,48 @@
+﻿<CascadingAuthenticationState>
+    <AuthorizeView>
+        <Authorized>
+            <Router AppAssembly="@typeof(App).Assembly">
+                <Found Context="routeData">
+                    <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" Context="AuthorizeRouteView">
+                        <NotAuthorized>
+                            <div class="text-center">
+                                <h1>Non si dispone dei diritti necessari per accedere al contenuto!</h1>
+                            </div>
+                        </NotAuthorized>
+                    </AuthorizeRouteView>
+                </Found>
+                <NotFound>
+                    <LayoutView Layout="@typeof(MainLayout)">
+                        <div class="text-center">
+                            <h1>RISORSA MANCANTE!</h1>
+                            <h4>
+                                <i>
+                                    La risorsa richiesta non esiste
+                                </i>
+                            </h4>
+                        </div>
+                    </LayoutView>
+                </NotFound>
+            </Router>
+        </Authorized>
+        <NotAuthorized>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <div class="text-center">
+                    <h1>Non si dispone dei diritti necessari per accedere al portale!</h1>
+                </div>
+            </LayoutView>
+        </NotAuthorized>
+    </AuthorizeView>
+</CascadingAuthenticationState>
+
+@code
+{
+    [Inject]
+    Blazorise.Localization.ITextLocalizerService LocalizationService { get; set; }
+    protected override void OnInitialized()
+    {
+        LocalizationService.ChangeLanguage("it-IT");
+    }
+
+    private CustomErrorBoundary _errorBoundary;
+}

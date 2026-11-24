@@ -1,0 +1,216 @@
+﻿@page "/campionati"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+@using NeedForSpeed.Admin.Partials
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<Campionati_Lista> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Campionati"
+               TEntity="CampionatiLista"
+               MetaData="typeof(CampionatiListaMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="true"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="campionati"
+               EditColumn="true"
+               IconEditTooltip="Modifica"
+               NewButton="true"
+               CustomColumns='new CustomColumn<CampionatiLista>[] { new ("", _showMoreInfoColumn, 10), new ("", _showMacchineColumn, 11) }'
+               ExtensionRow="new ExtensionRow<CampionatiLista>(_infoRow)" />
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+
+    #region Piste del campionato (riga espandibile)
+
+    // Colonna con la freccia per aprire/chiudere la riga
+    private RenderFragment<CampionatiLista> _showMoreInfoColumn => (context) => (__builder) =>
+    {
+        if (context.ShowMoreInfo)
+        {
+            <button @onclick=@((e) => { context.ShowMoreInfo = false; StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi le piste"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { context.ShowMoreInfo = true; await LoadPisteAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra le piste"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // Colonna con la freccia per aprire/chiudere le macchine iscritte
+    private RenderFragment<CampionatiLista> _showMacchineColumn => (context) => (__builder) =>
+    {
+        if (_macchineAperte.Contains(context.Id))
+        {
+            <button @onclick=@((e) => { _macchineAperte.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi le macchine"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { _macchineAperte.Add(context.Id); await LoadMacchineAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra le macchine"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // Stato delle macchine per campionato (tenuto qui per non toccare il modello CampionatiLista)
+    private readonly HashSet<Guid> _macchineAperte = new();
+    private readonly Dictionary<Guid, List<MacchineCampionati>> _macchineList = new();
+
+    // Riga espansa con le piste e/o le macchine del campionato
+    private RenderFragment<CampionatiLista> _infoRow => (context) => (__builder) =>
+    {
+        bool pisteAperte = context.ShowMoreInfo;
+        bool macchineAperte = _macchineAperte.Contains(context.Id);
+
+        @if (pisteAperte || macchineAperte)
+        {
+            //Senza questo guard dava eccezione per lista nulla (caricamento async)
+            @if ((pisteAperte && context.PisteList == null) || (macchineAperte && !_macchineList.ContainsKey(context.Id)))
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto" style="background-color: #e9ecef">
+                            @if (pisteAperte)
+                            {
+                                <h4 class="mb-2 mt-2 font-weight-bold border-bottom">Piste del campionato</h4>
+
+                                @if (context.PisteList.Count == 0)
+                                {
+                                    <div class="text-muted mb-3">Nessuna pista associata.</div>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm mb-3">
+                                        <thead>
+                                            <tr>
+                                                <th>Pista</th>
+                                                <th>Lunghezza</th>
+                                                <th>Tipo terreno</th>
+                                                <th>Data inizio</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var cp in context.PisteList)
+                                            {
+                                                <tr>
+                                                    <td>@cp.IdPistaNavigation?.Nome</td>
+                                                    <td>@cp.IdPistaNavigation?.Lunghezza</td>
+                                                    <td>@cp.IdPistaNavigation?.TipoTerreno</td>
+                                                    <td>@cp.DataInizio.ToString("dd/MM/yyyy")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            }
+
+                            @if (macchineAperte)
+                            {
+                                <h4 class="mb-2 mt-2 font-weight-bold border-bottom">Macchine iscritte</h4>
+
+                                @if (_macchineList[context.Id].Count == 0)
+                                {
+                                    <div class="text-muted mb-3">Nessuna macchina iscritta.</div>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm mb-3">
+                                        <thead>
+                                            <tr>
+                                                <th>Macchina</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var mc in _macchineList[context.Id])
+                                            {
+                                                <tr>
+                                                    <td>@mc.IdMacchinaNavigation?.Nome</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Caricamento asincrono (una sola volta per riga). Un DbContext per chiamata: più righe
+    // possono essere aperte in rapida successione e un DbContext non ammette query parallele.
+    private async Task LoadPisteAsync(CampionatiLista context)
+    {
+        if (context.PisteList != null)
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            context.PisteList = await db.Set<CampionatiPiste>()
+                .AsNoTracking()
+                .Include(x => x.IdPistaNavigation)
+                .Where(x => x.IdCampionato == context.Id)
+                .OrderBy(x => x.DataInizio)
+                .ThenBy(x => x.IdPistaNavigation.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento delle piste del campionato {CampionatoId}", context.Id);
+            _errorMessage?.Show("Errore nel caricamento delle piste");
+            context.ShowMoreInfo = false;
+        }
+    }
+
+    // Macchine iscritte al campionato (una sola volta per riga)
+    private async Task LoadMacchineAsync(CampionatiLista context)
+    {
+        if (_macchineList.ContainsKey(context.Id))
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            _macchineList[context.Id] = await db.Set<MacchineCampionati>()
+                .AsNoTracking()
+                .Include(x => x.IdMacchinaNavigation)
+                .Where(x => x.IdCampionato == context.Id)
+                .OrderBy(x => x.IdMacchinaNavigation.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento delle macchine del campionato {CampionatoId}", context.Id);
+            _errorMessage?.Show("Errore nel caricamento delle macchine");
+            _macchineAperte.Remove(context.Id);
+        }
+    }
+
+    #endregion Piste del campionato (riga espandibile)
+}

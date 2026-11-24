@@ -1,0 +1,59 @@
+﻿@using NeedForSpeed.Admin.Shared
+
+@inherits LayoutComponentBase
+
+<div class="d-flex flex-column vh-100">
+
+@*  <Header MainTitle="H-CONNECT" SubTitle="NeedForSpeed.Admin" ThirdTitle="4wardPRO - Impresoft Group" />
+<MainMenu TitoloPortaleCorrente="Order Dispatching" PortalCode="" /> *@
+
+<div class="d-flex flex-grow-1">
+    <div class="flex-shrink-1 bg-light">
+        <SideMenuUsers />
+    </div>
+
+    <div class="flex-grow-1 px-3" style="min-width:0">
+        <CustomErrorBoundary @ref=_errorBoundary>
+            <ChildContent>
+                @Body
+            </ChildContent>
+
+            <ErrorContent>
+                <div class="mt-3">
+                    <div class="message-panel">
+                        <div class="alert alert-danger d-flex">
+                            <div class="">
+                                Errrore non gestito! se persiste contattare un amministratore
+                                @if (_errorBoundary != null && _errorBoundary.ShowStackTrace)
+                                {
+                                    <div>
+                                        <strong>Error type:</strong>
+                                        <pre>@context.GetType()</pre>
+                                        <strong>Error message:</strong>
+                                        <pre>@context.Message</pre>
+                                        <strong>Stack trace:</strong>
+                                        <pre>@context.StackTrace</pre>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="ml-auto">
+                                <button class="btn btn-danger pull-right" @onclick="_errorBoundary.Recover"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @Body
+            </ErrorContent>
+        </CustomErrorBoundary>
+    </div>
+</div>
+<Footer/>
+</div>
+
+
+@code
+{
+    private CustomErrorBoundary? _errorBoundary;
+}

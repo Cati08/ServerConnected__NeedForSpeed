@@ -1,0 +1,388 @@
+﻿@page "/macchinepiste/new"
+@page "/macchinepiste/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<MacchinePiste_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuovo risultato</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica risultato - @_nomeMacchina su @_nomePista</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="MacchinePiste"
+                               @bind-Entity="_item"
+                               MetaData="typeof(MacchinePisteDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare il risultato?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare il risultato?<br />Questa azione non è reversibile.
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "macchinepiste";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private MacchinePiste? _item;
+
+    private ISmartForm _smartForm;
+
+    private string? _nomeMacchina;
+    private string? _nomePista;
+
+    // Recupera i nomi leggibili a partire dagli Id del record
+    private void CaricaNomi()
+    {
+        if (_item == null)
+            return;
+
+        _nomeMacchina = _dbContext.Set<Macchine>()
+            .AsNoTracking()
+            .Where(m => m.Id == _item.IdMacchina)
+            .Select(m => m.Nome)
+            .FirstOrDefault();
+
+        _nomePista = _dbContext.Set<Piste>()
+            .AsNoTracking()
+            .Where(p => p.Id == _item.IdPista)
+            .Select(p => p.Nome)
+            .FirstOrDefault();
+    }
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota per un nuovo risultato
+    private static MacchinePiste CreaNuovo() => new MacchinePiste
+    {
+        Id = Guid.NewGuid()
+    };
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = CreaNuovo();
+
+                // Preseleziono la prima pista e la prima macchina (stesso ordine delle dropdown): le dropdown
+                // mostrano sempre il primo elemento, ma senza questo gli Id resterebbero Guid.Empty
+                _item.IdPista = await _dbContext.Set<Piste>()
+                    .AsNoTracking()
+                    .OrderBy(p => p.Nome)
+                    .Select(p => p.Id)
+                    .FirstOrDefaultAsync();
+
+                _item.IdMacchina = await _dbContext.Set<Macchine>()
+                    .AsNoTracking()
+                    .OrderBy(m => m.Nome)
+                    .Select(m => m.Id)
+                    .FirstOrDefaultAsync();
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(MacchinePiste), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    _item = await _dbContext.Set<MacchinePiste>()
+                        .AsNoTracking()
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            _itemFound = _item != null;
+
+            CaricaNomi();   // nomi di macchina e pista per il titolo
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                if (_isNew)
+                    _dbContext.Set<MacchinePiste>().Add(_item);
+                else
+                    _dbContext.Set<MacchinePiste>().Update(_item);
+
+                // Salvo il record sul DB
+                // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                _dbContext.SaveChanges();
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(MacchinePiste), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            CaricaNomi();
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+
+            _dbContext.Set<MacchinePiste>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione del risultato.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione del risultato {RisultatoId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        if (_item.IdPista == Guid.Empty)
+        {
+            _errorMessage.Show("Seleziona una pista.");
+            return false;
+        }
+
+        if (_item.IdMacchina == Guid.Empty)
+        {
+            _errorMessage.Show("Seleziona una macchina.");
+            return false;
+        }
+
+        // La distanza percorsa non può superare la lunghezza della pista
+        int? lunghezza = _dbContext.Set<Piste>()
+            .AsNoTracking()
+            .Where(p => p.Id == _item.IdPista)
+            .Select(p => (int?)p.Lunghezza)
+            .FirstOrDefault();
+
+        if (lunghezza.HasValue && _item.Distanza > lunghezza.Value)
+        {
+            _errorMessage.Show($"La distanza percorsa non può essere superiore alla lunghezza della pista ({lunghezza.Value} m).");
+            return false;
+        }
+
+        if (_item.IdCampionato.HasValue)
+        {
+            bool iscritta = _dbContext.Set<MacchineCampionati>().AsNoTracking()
+                .Any(x => x.IdMacchina == _item.IdMacchina && x.IdCampionato == _item.IdCampionato);
+
+            if (!iscritta)
+            {
+                _errorMessage.Show("La macchina selezionata non è iscritta a questo campionato.");
+                return false;
+            }
+
+            bool pistaNelCampionato = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                .Any(x => x.IdCampionato == _item.IdCampionato && x.IdPista == _item.IdPista);
+
+            if (!pistaNelCampionato)
+            {
+                _errorMessage.Show("La pista selezionata non fa parte di questo campionato.");
+                return false;
+            }
+        }   
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

@@ -1,0 +1,17 @@
+﻿.nav-item .nav-link.active,
+.nav-item .show > .nav-link {
+  color: black !important;
+  font-weight: bold;
+  background-color: transparent !important;
+}
+
+.nav-link {
+  padding: 0.25rem 0.5rem;
+  color: black;
+}
+
+.nav-root {
+  font-weight: bold;
+  font-size: 1.2rem;
+  color: #4c4c4c;
+}

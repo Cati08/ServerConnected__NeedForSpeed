@@ -1,0 +1,326 @@
+﻿@page "/piloti/new"
+@page "/piloti/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<Piloti_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuovo pilota</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica pilota - @_item?.Nome @_item?.Cognome</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="Piloti"
+                               @bind-Entity="_item"
+                               MetaData="typeof(PilotiDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare il pilota?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare il pilota?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">Se il pilota ha delle macchine associate, non verrà rimosso.</i>
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "piloti";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private Piloti? _item;
+
+    private ISmartForm _smartForm;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota per un nuovo pilota
+    private static Piloti CreaNuovo() => new Piloti
+    {
+        Id = Guid.NewGuid()
+    };
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = CreaNuovo();
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(Piloti), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    _item = await _dbContext.Set<Piloti>()
+                        .AsNoTracking()
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                if (_isNew)
+                    _dbContext.Set<Piloti>().Add(_item);
+                else
+                    _dbContext.Set<Piloti>().Update(_item);
+
+                // Salvo il record sul DB
+                // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                _dbContext.SaveChanges();
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(Piloti), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+            // Il pilota non si può eliminare se ha delle macchine (chiave esterna)
+            int macchine = _dbContext.Set<Macchine>().AsNoTracking().Count(x => x.IdPilota == _item.Id);
+
+            if (macchine > 0)
+            {
+                _errorMessage.Show(
+                    $"Impossibile eliminare il pilota '{_item.Nome} {_item.Cognome}'." + Environment.NewLine +
+                    $"Macchine associate: {macchine}." + Environment.NewLine +
+                    "Rimuovere o riassegnare prima le macchine.");
+
+                _logger.LogWarning(
+                    "Eliminazione pilota {PilotaId} bloccata: {Macchine} macchine",
+                    _item.Id, macchine);
+
+                return;
+            }
+
+            _dbContext.Set<Piloti>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione del pilota.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione del pilota {PilotaId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(_item.Nome) || string.IsNullOrWhiteSpace(_item.Cognome))
+        {
+            _errorMessage.Show("Nome e cognome non possono essere vuoti.");
+            return false;
+        }
+
+        _item.Nome = _item.Nome.Trim();
+        _item.Cognome = _item.Cognome.Trim();
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

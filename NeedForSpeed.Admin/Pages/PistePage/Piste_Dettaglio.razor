@@ -1,0 +1,324 @@
+﻿@page "/piste/new"
+@page "/piste/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<Piste_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuova pista</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica pista - @_item?.Nome</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="Piste"
+                               @bind-Entity="_item"
+                               MetaData="typeof(PisteDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare la pista?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare la pista?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">Se la pista è utilizzata da altri elementi, non verrà rimossa.</i>
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "piste";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private Piste? _item;
+
+    private ISmartForm _smartForm;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota per una nuova pista
+    private static Piste CreaNuovo() => new Piste
+    {
+        Id = Guid.NewGuid()
+    };
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = CreaNuovo();
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(Piste), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    _item = await _dbContext.Set<Piste>()
+                        .AsNoTracking()
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                if (_isNew)
+                    _dbContext.Set<Piste>().Add(_item);
+                else
+                    _dbContext.Set<Piste>().Update(_item);
+
+                // Salvo il record sul DB
+                // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                _dbContext.SaveChanges();
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(Piste), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+            _dbContext.Set<Piste>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Probabile violazione di chiave esterna: la pista è usata da altri record
+            _errorMessage.Show(
+                $"Impossibile eliminare la pista '{_item?.Nome}'." + Environment.NewLine +
+                "Risulta associata ad altri elementi: rimuoverli o riassegnarli prima di eliminarla.");
+
+            _logger.LogWarning(ex, "Eliminazione pista {PistaId} bloccata da vincoli sul DB", _item?.Id);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione della pista.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione della pista {PistaId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(_item.Nome) || string.IsNullOrWhiteSpace(_item.TipoTerreno))
+        {
+            _errorMessage.Show("Nome e tipo di terreno non possono essere vuoti.");
+            return false;
+        }
+
+        if (_item.Lunghezza <= 0)
+        {
+            _errorMessage.Show("La lunghezza deve essere maggiore di zero.");
+            return false;
+        }
+
+        _item.Nome = _item.Nome.Trim();
+        _item.TipoTerreno = _item.TipoTerreno.Trim();
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

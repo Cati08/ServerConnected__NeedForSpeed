@@ -1,0 +1,421 @@
+﻿@page "/campionatipiste/new"
+@page "/campionatipiste/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<CampionatiPiste_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuova pista del campionato</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica pista del campionato</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="CampionatiPiste"
+                               @bind-Entity="_item"
+                               MetaData="typeof(CampionatiPisteDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare la pista dal campionato?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler rimuovere la pista dal campionato?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">Se esistono già risultati registrati su questa pista in questo campionato, non verrà rimossa.</i>
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "campionatipiste";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private CampionatiPiste? _item;
+
+    private ISmartForm _smartForm;
+
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota per una nuova pista di campionato
+    private static CampionatiPiste CreaNuovo() => new CampionatiPiste
+    {
+        Id = Guid.NewGuid(),
+        DataInizio = DateTime.Today
+    };
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = CreaNuovo();
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(CampionatiPiste), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    _item = await _dbContext.Set<CampionatiPiste>()
+                        .AsNoTracking()
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                int scritti;
+
+                if (_isNew)
+                {
+                    _dbContext.Set<CampionatiPiste>().Add(_item);
+
+                    // Salvo il record sul DB
+                    // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                    scritti = _dbContext.SaveChanges();
+                }
+                else
+                {
+                    // UPDATE diretta sul DB, senza passare dal change tracker: le colonne di questa tabella
+                    // fanno parte di una chiave alternativa e EF non genera nessuna UPDATE per esse
+                    scritti = _dbContext.Set<CampionatiPiste>()
+                        .Where(x => x.Id == _item.Id)
+                        .ExecuteUpdate(s => s
+                            .SetProperty(x => x.IdCampionato, _item.IdCampionato)
+                            .SetProperty(x => x.IdPista, _item.IdPista)
+                            .SetProperty(x => x.DataInizio, _item.DataInizio));
+                }
+
+                if (scritti == 0)
+                {
+                    _errorMessage.Show("Nessuna modifica salvata sul database.");
+                    return false;
+                }
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(CampionatiPiste), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+            const int minPiste = 2;
+
+            int pisteCampionato = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                .Where(x => x.IdCampionato == _item.IdCampionato)
+                .Select(x => x.IdPista)
+                .Distinct()
+                .Count();
+
+            // la pista che sto togliendo conta ancora se ha altre righe (altre date) nel campionato
+            int righeStessaPista = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                .Count(x => x.IdCampionato == _item.IdCampionato && x.IdPista == _item.IdPista);
+
+            int pisteDopo = righeStessaPista > 1 ? pisteCampionato : pisteCampionato - 1;
+
+            if (pisteDopo < minPiste)
+            {
+                _errorMessage.Show($"Un campionato deve avere almeno {minPiste} piste: non puoi rimuovere questa.");
+                return;
+            }
+
+            // La pista non si può togliere dal campionato se ci sono risultati registrati su di essa in quel campionato
+            int risultati = _dbContext.Set<MacchinePiste>().AsNoTracking()
+                .Count(x => x.IdCampionato == _item.IdCampionato && x.IdPista == _item.IdPista);
+
+            if (risultati > 0)
+            {
+                _errorMessage.Show(
+                    "Impossibile rimuovere la pista dal campionato." + Environment.NewLine +
+                    $"Risultati registrati su questa pista in questo campionato: {risultati}." + Environment.NewLine +
+                    "Rimuovere o riassegnare prima i risultati.");
+
+                _logger.LogWarning(
+                    "Eliminazione pista di campionato {RecordId} bloccata: {Risultati} risultati",
+                    _item.Id, risultati);
+
+                return;
+            }
+
+            _dbContext.Set<CampionatiPiste>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione della pista dal campionato.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione della pista di campionato {RecordId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        if (_item.IdCampionato == Guid.Empty || _item.IdPista == Guid.Empty)
+        {
+            _errorMessage.Show("Campionato e pista sono obbligatori.");
+            return false;
+        }
+
+        if (!_isNew)
+        {
+            var originale = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                .Where(x => x.Id == _item.Id)
+                .Select(x => new { x.IdCampionato, x.IdPista })
+                .FirstOrDefault();
+
+            if (originale != null && (originale.IdCampionato != _item.IdCampionato || originale.IdPista != _item.IdPista))
+            {
+                int pisteOriginale = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                    .Where(x => x.IdCampionato == originale.IdCampionato)
+                    .Select(x => x.IdPista).Distinct().Count();
+
+                int righeStessaPista = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+                    .Count(x => x.IdCampionato == originale.IdCampionato && x.IdPista == originale.IdPista);
+
+                int dopo = righeStessaPista > 1 ? pisteOriginale : pisteOriginale - 1;
+
+                if (dopo < 2)
+                {
+                    _errorMessage.Show("Il campionato di origine resterebbe con meno di 2 piste.");
+                    return false;
+                }
+            }
+        }
+
+        // Una stessa pista può comparire più volte nello stesso campionato solo se la nuova DataInizio
+        // NON è compresa in [DataInizio, DataInizio + Durata del campionato] di un record già esistente
+        // (durata espressa in giorni)
+        double durata = _dbContext.Set<Campionati>().AsNoTracking()
+            .Where(c => c.Id == _item.IdCampionato)
+            .Select(c => (double?)c.Durata)
+            .FirstOrDefault() ?? 0;
+
+        // Escludo il record corrente, così la modifica di un record non confligge con se stesso
+        var dateEsistenti = _dbContext.Set<CampionatiPiste>().AsNoTracking()
+            .Where(x => x.Id != _item.Id
+                     && x.IdPista == _item.IdPista
+                     && x.IdCampionato == _item.IdCampionato)
+            .Select(x => (DateTime?)x.DataInizio)
+            .ToList();
+
+        DateTime? nuovaData = _item.DataInizio;
+
+        // Confronto in memoria per evitare problemi di traduzione SQL di AddDays su colonna
+        bool sovrapposta = nuovaData.HasValue && dateEsistenti.Any(inizio =>
+            inizio.HasValue
+            && nuovaData.Value.Date >= inizio.Value.Date
+            && nuovaData.Value.Date <= inizio.Value.Date.AddDays(durata));
+
+        if (sovrapposta)
+        {
+            _errorMessage.Show("La pista è già presente in questo campionato in un periodo che comprende la data indicata.");
+            return false;
+        }
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

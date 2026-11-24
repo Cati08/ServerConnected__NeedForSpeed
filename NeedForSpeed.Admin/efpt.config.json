@@ -1,0 +1,100 @@
+﻿{
+   "CodeGenerationMode": 3,
+   "ContextClassName": "MainDbContext",
+   "ContextNamespace": null,
+   "FilterSchemas": false,
+   "IncludeConnectionString": false,
+   "ModelNamespace": null,
+   "OutputContextPath": null,
+   "OutputPath": "Models",
+   "PreserveCasingWithRegex": true,
+   "ProjectRootNamespace": "NeedForSpeed.Admin",
+   "Schemas": null,
+   "SelectedHandlebarsLanguage": 2,
+   "SelectedToBeGenerated": 0,
+   "T4TemplatePath": null,
+   "Tables": [
+      {
+         "Name": "[dbo].[Campionati]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CampionatiPiste]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Macchine]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[MacchineCampionati]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[MacchinePiste]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Piloti]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Piste]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CampionatiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[CampionatiPisteLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[MacchineCampionatiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[MacchineLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[MacchinePisteLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[PilotiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[PisteLista]",
+         "ObjectType": 3
+      }
+   ],
+   "UiHint": null,
+   "UncountableWords": null,
+   "UseAsyncStoredProcedureCalls": true,
+   "UseBoolPropertiesWithoutDefaultSql": false,
+   "UseDatabaseNames": true,
+   "UseDatabaseNamesForRoutines": true,
+   "UseDateOnlyTimeOnly": false,
+   "UseDbContextSplitting": false,
+   "UseDecimalDataAnnotationForSprocResult": true,
+   "UseFluentApiOnly": false,
+   "UseHandleBars": false,
+   "UseHierarchyId": false,
+   "UseInflector": false,
+   "UseLegacyPluralizer": false,
+   "UseManyToManyEntity": false,
+   "UseNoDefaultConstructor": true,
+   "UseNoNavigations": false,
+   "UseNoObjectFilter": false,
+   "UseNodaTime": false,
+   "UseNullableReferences": false,
+   "UsePrefixNavigationNaming": false,
+   "UseSchemaFolders": false,
+   "UseSchemaNamespaces": false,
+   "UseSpatial": false,
+   "UseT4": false,
+   "UseT4Split": false
+}

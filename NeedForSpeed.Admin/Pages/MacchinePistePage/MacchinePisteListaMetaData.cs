@@ -1,0 +1,119 @@
+﻿using NeedForSpeed.Admin.Classes;
+using NeedForSpeed.Admin.Models;
+using SmartDynamicBlazor.Attributes;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+
+namespace NeedForSpeed.Admin.Pages.MacchinePistePage
+{
+    /// <summary>
+    /// <see cref="MacchinePisteLista"/>
+    /// </summary>
+    public class MacchinePisteListaMetaData
+    {
+        [Key]
+        [ReadOnly(true)]
+        [Display(Name = "Id", Order = 1)]
+        [Filter(Name = "Id", Order = 1, FilterCondition = FilterConditions.Equal)]
+        public Guid Id { get; set; }
+
+        [Display(Name = "Campionato", Order = 2)]
+        [Filter(Name = "Campionato", Order = 2, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Campionati), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        [Icon(Id = 0, CssClass = ConfigStatic.CssIcon_Croce)]
+        [ReplaceValue("", 0)]
+        public string NomeCampionato { get; set; }
+
+        [Display(Name = "Pista", Order = 3)]
+        [Filter(Name = "Pista", Order = 3, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Piste), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        public string NomePista { get; set; }
+
+        [Display(Name = "Macchina", Order = 4)]
+        [Filter(Name = "Macchina", Order = 4, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Macchine), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        public string NomeMacchina { get; set; }
+
+        [Display(Name = "Tipo", Order = 5)]
+        [Filter(Name = "Tipo", Order = 5, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Macchine), "Tipo", null, new[] { "Tipo" }, AllowNullValue = true)]
+        public string Tipo { get; set; }
+
+        [Display(Name = "Secondi totali", AutoGenerateFilter = false, Order = 6)]
+        public int SecondiTot { get; set; }
+
+        [Display(Name = "Finita", Order = 10)]
+        [Icon(Id = 0, CssClass = ConfigStatic.CssIcon_Spunta)]
+        [Icon(Id = 1, CssClass = ConfigStatic.CssIcon_Croce)]
+        [ReplaceValue("True", 0)]
+        [ReplaceValue("False", 1)]
+        public bool Finita { get; set; }
+
+        [Display(Name = "Giro di utilizzo del nitro", AutoGenerateFilter = false, Order = 11)]
+        public short? GiroUtilizzoNitro { get; set; }
+
+        [Display(Name = "Posizione finale", Order = 12)]
+        [Filter(Name = "Posizione finale", Order = 12)]
+        public short posizioneFinale { get; set; }
+
+        [Display(Name = "Data Di creazione", Order = 13)]
+        [Filter(Name = "Data Di creazione", Order = 13)]
+        [DisplayField(Format = "dd/MM/yyyy")]
+        public DateTime DataInizio { get; set; }
+        
+    }
+
+    /// <summary>
+    /// <see cref="MacchinePiste"/>
+    /// </summary>
+    public class MacchinePisteDettaglioMetaData
+    {
+
+
+        [Key]
+        [ReadOnly(true)]
+        [Display(Name = "Id", Order = 1)]
+        public Guid Id { get; set; }
+
+        [Display(Name = "Pista", Order = 2)]
+        [Required(ErrorMessage = "La pista è obbligatoria")]
+        [DropDownList(typeof(Piste), "Id", null, new[] { "Nome" }, AllowNullValue = false)]
+        public Guid IdPista { get; set; }
+
+        [Display(Name = "Macchina", Order = 3)]
+        [Required(ErrorMessage = "La macchina è obbligatoria")]
+        [DropDownList(typeof(Macchine), "Id", null, new[] { "Nome", " (", "Tipo", ")" }, AllowNullValue = false)]
+        public Guid IdMacchina { get; set; }
+
+        [Display(Name = "Campionati", Order = 4)]
+        [DropDownList(typeof(Campionati), "Id", null, new[] { "Nome" }, AllowNullValue = true)]
+        public Guid? IdCampionato { get; set; }
+
+        [Display(Name = "Secondi totali", Order = 5)]
+        [Required]
+        [RegularExpression(@"^\d+$", ErrorMessage = "I secondi totali devono essere un numero intero non negativo.")]
+        public int SecondiTot { get; set; }
+
+        [Display(Name = "Giro di utilizzo del nitro", Order = 5)]
+        [Required]
+        [RegularExpression(@"^\d+$", ErrorMessage = "I secondi totali devono essere un numero intero non negativo.")]
+        public short? GiroUtilizzoNitro { get; set; }
+
+        [Display(Name = "Posizione finale", Order = 5)]
+        [Required]
+        [RegularExpression(@"^\d+$", ErrorMessage = "I secondi totali devono essere un numero intero non negativo.")]
+        public short posizioneFinale { get; set; }
+
+        [Display(Name = "Distanza percorsa (m)", Order = 6)]
+        [Required]
+        [RegularExpression(@"^\d+([.,]\d+)?$", ErrorMessage = "La distanza non può essere negativa.")]
+        public double Distanza { get; set; }
+
+        [Display(Name = "Finita", Order = 7)]
+        public bool Finita { get; set; }
+
+        [Display(Name = "Data inizio", Order = 10)]
+        public DateTime DataInizio { get; set; }
+
+    }
+}

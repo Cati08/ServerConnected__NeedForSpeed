@@ -1,0 +1,52 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup Label="Globals">
+		<SccProjectName>SAK</SccProjectName>
+		<SccProvider>SAK</SccProvider>
+		<SccAuxPath>SAK</SccAuxPath>
+		<SccLocalPath>SAK</SccLocalPath>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<TargetFramework>net6.0</TargetFramework>
+		<LangVersion>10</LangVersion>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Version>1.0.0.0</Version>
+		<Company>$(Authors)</Company>
+		<Authors>HC</Authors>
+		<Copyright>2025</Copyright>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="_configs\**" />
+		<Compile Remove="_sentinel\**" />
+		<Content Remove="_configs\**" />
+		<Content Remove="_sentinel\**" />
+		<EmbeddedResource Remove="_configs\**" />
+		<EmbeddedResource Remove="_sentinel\**" />
+		<None Remove="_configs\**" />
+		<None Remove="_sentinel\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Content Remove="indexUser.razor" />
+	</ItemGroup>
+
+	<ItemGroup>
+		
+		<PackageReference Include="DI.PortalAdmin.Shared" Version="1.0.6.49" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.20" />
+		<PackageReference Include="SmartDynamicBlazor" Version="1.1.5.30" />
+		<PackageReference Include="SmartDynamicBlazor.Server" Version="1.0.1.2" />
+		<PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.22.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<Folder Include="Models\" />
+		<Folder Include="wwwroot\images\" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Include="efpt.config.json.user" />
+	</ItemGroup>
+
+</Project>

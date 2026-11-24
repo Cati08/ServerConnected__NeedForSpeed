@@ -1,0 +1,14 @@
+﻿@page "/"
+@using Microsoft.EntityFrameworkCore
+@using System.Drawing
+@* Sostituisci con il namespace dei tuoi modelli (es. NeedForSpeed.Admin.Models) *@
+@inject MainDbContext DbContext
+<div class="div-white px-5">
+    @* TITOLO *@
+    <h3>Home NeedForSpeed</h3>
+    <p class="lead mb-3">Home - Admin</p>
+</div>
+
+<NavLink href="/Users" class="btn btn-primary">
+    Vai a Users
+</NavLink>

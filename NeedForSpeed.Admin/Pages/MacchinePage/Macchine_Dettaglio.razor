@@ -1,0 +1,370 @@
+﻿@page "/macchine/new"
+@page "/macchine/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<Macchine_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@* Messaggio informativo (es. nitro corretto in automatico) *@
+@if (!string.IsNullOrEmpty(_messaggioInfo))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @_messaggioInfo
+        <button type="button" class="close" @onclick="() => _messaggioInfo = null">
+            <span>&times;</span>
+        </button>
+    </div>
+}
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuova macchina</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica macchina - @_item?.Nome</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="Macchine"
+                               @bind-Entity="_item"
+                               MetaData="typeof(MacchineDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare la macchina?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare la macchina?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">Se la macchina è iscritta a campionati o ha risultati sulle piste, non verrà rimossa.</i>
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "macchine";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private Macchine? _item;
+
+    private ISmartForm _smartForm;
+
+    private string? _messaggioInfo;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota con i valori di default previsti dalla tabella Macchine
+    private static Macchine CreaNuovaMacchina() => new Macchine
+    {
+        Id = Guid.NewGuid(),
+        SaluteMaxGomme = 100,
+        TempoRicaricaGomme = 180,
+        CarburanteMax = 200,
+        TempoRicaricaCarburante = 60,
+        ModalitaNitro = 1
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = CreaNuovaMacchina();
+
+                // Preseleziono il primo pilota (stesso ordine della dropdown): il dropdown mostra
+                // sempre il primo elemento, ma senza questo IdPilota resterebbe Guid.Empty
+                _item.IdPilota = await _dbContext.Set<Piloti>()
+                    .AsNoTracking()
+                    .OrderBy(p => p.Nome)
+                    .Select(p => p.Id)
+                    .FirstOrDefaultAsync();
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(Macchine), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    _item = await _dbContext.Set<Macchine>()
+                        .AsNoTracking()
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+            _messaggioInfo = null;
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                if (_isNew)
+                    _dbContext.Set<Macchine>().Add(_item);
+                else
+                    _dbContext.Set<Macchine>().Update(_item);
+
+                // Salvo il record sul DB
+                // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                _dbContext.SaveChanges();
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(Macchine), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione della macchina
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+            // La macchina non si può eliminare se è usata in altre tabelle (chiavi esterne)
+            int campionati = _dbContext.Set<MacchineCampionati>().AsNoTracking().Count(x => x.IdMacchina == _item.Id);
+            int risultati = _dbContext.Set<MacchinePiste>().AsNoTracking().Count(x => x.IdMacchina == _item.Id);
+
+            if (campionati > 0 || risultati > 0)
+            {
+                _errorMessage.Show(
+                    $"Impossibile eliminare la macchina '{_item.Nome}'." + Environment.NewLine +
+                    $"Iscrizioni a campionati: {campionati}. Risultati sulle piste: {risultati}." + Environment.NewLine +
+                    "Rimuovere prima questi collegamenti.");
+
+                _logger.LogWarning(
+                    "Eliminazione macchina {MacchinaId} bloccata: {Campionati} campionati, {Risultati} risultati",
+                    _item.Id, campionati, risultati);
+
+                return;
+            }
+
+            _dbContext.Set<Macchine>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione della macchina.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione della macchina {MacchinaId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        if (_item.IdPilota == Guid.Empty)
+        {
+            _errorMessage.Show("Seleziona un pilota.");
+            return false;
+        }
+
+        if (_item.ConsumoCarburante > _item.CarburanteMax)
+        {
+            _errorMessage.Show("Il consumo del carburante non può essere superiore alla quantità di carburante totale.");
+            return false;
+        }
+
+        if (_item.ConsumoNitro > _item.CarburanteMax)
+        {
+            _errorMessage.Show("Il consumo del nitro non può essere superiore alla quantità di carburante totale.");
+            return false;
+        }
+
+        // Applicato per ultimo: modifica il valore solo se tutti gli altri controlli sono passati
+        if (_item.VelocitaNitro < _item.Velocita)
+        {
+            _item.VelocitaNitro += _item.Velocita;
+            _messaggioInfo = $"Velocità del nitro impostata a {_item.VelocitaNitro}";
+        }
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

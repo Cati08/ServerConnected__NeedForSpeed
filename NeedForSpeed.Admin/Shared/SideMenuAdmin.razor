@@ -1,0 +1,82 @@
+﻿@using DI.PortalAdmin.Shared.Menu
+
+@inject NavigationManager _navigationManager
+@inject ILogger<SideMenuAdmin> _logger
+
+<div id="0" class="nav mx-3 mt-3 d-inline-block text-nowrap">
+
+    <div class="nav-item">
+        <div class="nav-root mb-3 fa-lg pointer" @onclick='(() => _navigationManager.NavigateTo("/"))'>
+            Need For Speed
+        </div>
+
+        @* Menu *@
+        @foreach (IMenu menu in _menu)
+        {
+            <SideMenuItem IMenuObject="menu" />
+        }
+
+    </div>
+</div>
+
+@code
+{
+    [CascadingParameter]
+    private Task<AuthenticationState> _authenticationStateTask { get; set; }
+    private System.Security.Claims.ClaimsPrincipal _user;
+
+    private List<IMenu> _menu;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            //Utente corrente
+            _user = (await _authenticationStateTask).User;
+
+            _menu = new List<IMenu>();
+
+            // Carico il menù solo se l'utente è autenticato
+            if (_user.Identity != null && _user.Identity.IsAuthenticated)
+            {
+                _menu.Add(new MenuGroup(isCollapsed: false)
+                {
+                    Name = "Elementi",
+                    Icon = "fas fa-search fa-lg",
+                    Path = "Ricerca",
+
+                    IMenuList = new List<IMenu>() {
+                        new MenuItem() { Name = "Macchine", Url = "/macchine" },
+                        new MenuItem() { Name = "Piste", Url = "/piste" },
+                        new MenuItem() { Name = "Piloti", Url = "/piloti" },
+                        new MenuItem() { Name = "Campionati", Url = "/campionati" }
+                    }
+
+                });
+
+                _menu.Add(new MenuGroup(isCollapsed: false)
+                {
+                    Name = "Log",
+                    Icon = "fas fa-tools fa-lg",
+                    Path = "Sezione 2",
+
+                    IMenuList = new List<IMenu>() {
+                        new MenuItem() { Name = "MacchinePiste", Url = "/macchinepiste" },
+                        new MenuItem() { Name = "MacchineCampionati", Url = "/macchinecampionati" }
+
+}
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante la creazione del menu");
+        }
+    }
+}
+
+
+
+
+@*
+*@

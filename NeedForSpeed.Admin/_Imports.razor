@@ -1,0 +1,30 @@
+﻿@using System.Net.Http
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@using System.Linq.Dynamic.Core
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Shared
+@using NeedForSpeed.Admin.Classes
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Options
+@using System.Xml.Linq
+@using System.Text
+@using System.Net.Mail
+@using ClosedXML
+
+@* NUGET SmartDynamicBlazor *@
+@using SmartDynamicBlazor.Classes
+@using SmartDynamicBlazor.Components
+@using SmartDynamicBlazor.Services
+@using SmartDynamicBlazor.Server.Document
+@using SmartDynamicBlazor.Components.Shared
+@using SmartDynamicBlazor.Components.Shared.Tabs
+
+@using NeedForSpeed.Admin.Models
+
+@attribute [Authorize(Policy = "Default_Policy")]

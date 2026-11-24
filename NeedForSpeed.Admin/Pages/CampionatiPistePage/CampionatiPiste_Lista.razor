@@ -1,0 +1,37 @@
+﻿@page "/campionatipiste"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Piste dei campionati"
+               TEntity="CampionatiPisteLista"
+               MetaData="typeof(CampionatiPisteListaMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="true"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(CampionatiPisteLista.NomeCampionato) + " ASC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="campionatipiste"
+               EditColumn="true"
+               IconEditTooltip="Modifica"
+               NewButton="true" />
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+}
