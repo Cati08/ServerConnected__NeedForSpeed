@@ -47,17 +47,27 @@ namespace NeedForSpeed.Admin.Pages.RisultatiPage
         [Icon(Id = 1, CssClass = ConfigStatic.CssIcon_Croce)]
         [ReplaceValue("True", 0)]
         [ReplaceValue("False", 1)]
+        [KeyValuePair(Key = null, Value = "Tutti")]
+        [KeyValuePair(Key = "true", Value = "Si")]
+        [KeyValuePair(Key = "false", Value = "No")]
         public bool Finita { get; set; }
 
-        [Display(Name = "Giro di utilizzo del nitro", AutoGenerateFilter = false, Order = 11)]
+        [Display(AutoGenerateField = false, AutoGenerateFilter = true, Order = 11)]
+        [Filter(Name = "In Campionato")]
+        [KeyValuePair(Key = null, Value = "Tutti")]
+        [KeyValuePair(Key = "true", Value = "Si")]
+        [KeyValuePair(Key = "false", Value = "No")]
+        public bool InCampionato { get; set; }
+
+        [Display(Name = "Giro di utilizzo del nitro", AutoGenerateFilter = false, Order = 12)]
         public short? GiroUtilizzoNitro { get; set; }
 
-        [Display(Name = "Posizione finale", Order = 12)]
-        [Filter(Name = "Posizione finale", Order = 12)]
+        [Display(Name = "Posizione finale", Order = 13)]
+        [Filter(Name = "Posizione finale", Order = 13)]
         public short posizioneFinale { get; set; }
 
-        [Display(Name = "Data di Partecipazione", Order = 13)]
-        [Filter(Name = "Data di Partecipazione", Order = 13)]
+        [Display(Name = "Data di Partecipazione", Order = 14)]
+        [Filter(Name = "Data di Partecipazione", Order = 14)]
         [DisplayField(Format = "dd/MM/yyyy")]
         public DateTime DataInizio { get; set; }
         

@@ -20,26 +20,41 @@ namespace NeedForSpeed.Admin.UsersPage.AutomobiliPage
 
         [Display(Name = "Tipo", Order = 3)]
         [Filter(Name = "Tipo", Order = 3, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(AllowNullValue = true)]
+        [KeyValuePair("Supercar", "Supercar")]
+        [KeyValuePair("Sportiva", "Sportiva")]
+        [KeyValuePair("Rally", "Rally")]
+        [KeyValuePair("Hypercar", "Hypercar")]
+        [KeyValuePair("Casual", "Casual")]
         public string Tipo { get; set; }
 
-        [Display(Name = "Velocita", Order = 4)]
-        [Filter(Name = "Velocita", Order = 4, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "Pilota", AutoGenerateFilter = false, Order = 4)]
+        public string NominativoPilota { get; set; }
+
+        [Display(Name = "Pilota", AutoGenerateField = false, Order = 4)]
+        [Filter(Name = "Pilota", Order = 4)]
+        [DropDownList(typeof(Piloti), "Id", null, new[] { "Nome", " ", "Cognome" }, AllowNullValue = true)]
+        public Guid IdPilota { get; set; }
+
+        [Display(Name = "Velocita", AutoGenerateFilter = false, Order = 5)]
         public double Velocita { get; set; }
 
-        [Display(Name = "ConsumoCarburante", Order = 5)]
-        [Filter(Name = "ConsumoCarburante", Order = 5, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "ConsumoCarburante", AutoGenerateFilter = false, Order = 6)]
         public double ConsumoCarburante { get; set; }
 
-        [Display(Name = "ModalitaNitro", Order = 6)]
-        [Filter(Name = "ModalitaNitro", Order = 6, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "ModalitaNitro", Order = 7)]
+        [Filter(Name = "ModalitaNitro", Order = 7)]
+        [DropDownList(AllowNullValue = true)]
+        [KeyValuePair(Key = "1", Value = "1 - Primo giro")]
+        [KeyValuePair(Key = "2", Value = "2 - Momento casuale o vicino al traguardo")]
+        [KeyValuePair(Key = "3", Value = "3 - Carburante quasi finito")]
+        [KeyValuePair(Key = "4", Value = "4 - all'ultimo momento utile")]
         public int ModalitaNitro { get; set; }
 
-        [Display(Name = "VelocitaNitro", Order = 7)]
-        [Filter(Name = "VelocitaNitro", Order = 7, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "VelocitaNitro", AutoGenerateFilter = false, Order = 8)]
         public double VelocitaNitro { get; set; }
 
-        [Display(Name = "ConsumoNitro", Order = 8)]
-        [Filter(Name = "ConsumoNitro", Order = 8, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "ConsumoNitro", AutoGenerateFilter = false, Order = 9)]
         public double ConsumoNitro { get; set; }
     }
 

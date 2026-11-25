@@ -29,7 +29,6 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [KeyValuePair("Rally", "Rally")]
         [KeyValuePair("Hypercar", "Hypercar")]
         [KeyValuePair("Casual", "Casual")]
-
         public string Tipo { get; set; }
 
         [Display(Name = "Pilota", AutoGenerateField = false, Order = 4)] 

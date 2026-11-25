@@ -1,0 +1,223 @@
+﻿@page "/campionatiuser/{PrimaryKeysParam}"
+@page "/campionatiuser/{ModalPreview:bool}/{PrimaryKeysParam}"
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@layout EmptyLayout
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<CampionatiUser_Dettaglio> _logger
+
+@* Anteprima in modal (ModalPreview = true) => EmptyLayout, pagina intera => UserLayout *@
+<LayoutView Layout="@(ModalPreview ? typeof(EmptyLayout) : typeof(UserLayout))">
+
+    @* Error message *@
+    <div class="mt-3">
+        <MessageErrorPanel @ref="_errorMessage" />
+    </div>
+
+    @if (!_itemFound.HasValue)
+    {
+        <div class="text-muted my-3">Caricamento in corso...</div>
+    }
+    else
+    {
+        <div class="d-flex flex-row align-items-center">
+
+            @if (!ModalPreview)
+            {
+                @* Tasto indietro *@
+                <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+            }
+
+            @if (_itemFound.Value)
+            {
+                <div class="page-title ml-2">
+                    <b>Campionato - @_item?.Nome</b>
+                </div>
+            }
+            else
+            {
+                @if (!_errorMessage.CheckMessageError())
+                {
+                    <div class="page-title ml-2">Elemento non trovato</div>
+                }
+            }
+        </div>
+
+        <div class="row no-gutters">
+            <div class="col-12 col-lg-10 col-xl-8">
+
+                @if (_itemFound.Value)
+                {
+                    @* Solo visualizzazione: form sempre disabilitato e nessun pulsante Salva / Elimina *@
+                    <div class="div-white">
+                        <SmartForm @ref="_smartForm"
+                                   TDbContext="MainDbContext"
+                                   DbContext="_dbContext"
+                                   TEntity="NeedForSpeed.Admin.Models.Campionati"
+                                   @bind-Entity="_item"
+                                   MetaData="typeof(CampionatiUserDettaglioMetaData)"
+                                   OnError="SmartForm_OnError"
+                                   IsDisabled="true">
+                        </SmartForm>
+                    </div>
+
+                    @* Piste del campionato con la data in cui si corrono *@
+                    <div class="div-white mt-3">
+                        <h5 class="font-weight-bold border-bottom pb-2">Piste</h5>
+
+                        @if (_piste.Count == 0)
+                        {
+                            <div class="text-muted">Nessuna pista associata.</div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Data</th>
+                                            <th>Pista</th>
+                                            <th>Lunghezza (m)</th>
+                                            <th>Tipo terreno</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var cp in _piste)
+                                        {
+                                            <tr>
+                                                <td>@cp.DataInizio.ToString("dd/MM/yyyy")</td>
+                                                <td>@cp.IdPistaNavigation?.Nome</td>
+                                                <td>@cp.IdPistaNavigation?.Lunghezza</td>
+                                                <td>@cp.IdPistaNavigation?.TipoTerreno</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+
+                    @* Macchine iscritte *@
+                    <div class="div-white mt-3 mb-3">
+                        <h5 class="font-weight-bold border-bottom pb-2">Macchine iscritte</h5>
+
+                        @if (_macchine.Count == 0)
+                        {
+                            <div class="text-muted">Nessuna macchina iscritta.</div>
+                        }
+                        else
+                        {
+                            <ul class="mb-0 pl-3">
+                                @foreach (var nome in _macchine)
+                                {
+                                    <li>@nome</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+
+            </div>
+        </div>
+    }
+</LayoutView>
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    [Parameter]
+    public bool ModalPreview { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "campionatiuser";
+
+    private bool? _itemFound = null;
+    private NeedForSpeed.Admin.Models.Campionati? _item;
+
+    private List<CampionatiPiste> _piste = new();
+    private List<string> _macchine = new();
+
+    private ISmartForm _smartForm;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            _primaryKeysClass = new PrimaryKeysClass(typeof(NeedForSpeed.Admin.Models.Campionati), PrimaryKeysParam);
+
+            if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+            {
+                // AsNoTracking: l'entità serve solo per essere mostrata, non verrà mai salvata
+                _item = await _dbContext.Set<NeedForSpeed.Admin.Models.Campionati>()
+                    .AsNoTracking()
+                    .Include(x => x.CampionatiPiste)
+                        .ThenInclude(cp => cp.IdPistaNavigation)
+                    .Include(x => x.MacchineCampionati)
+                        .ThenInclude(mc => mc.IdMacchinaNavigation)
+                    .Where(x => x.Id == id)
+                    .FirstOrDefaultAsync();
+            }
+
+            _itemFound = _item != null;
+
+            if (_item != null)
+            {
+                _piste = _item.CampionatiPiste
+                    .OrderBy(x => x.DataInizio)
+                    .ThenBy(x => x.IdPistaNavigation?.Nome)
+                    .ToList();
+
+                _macchine = _item.MacchineCampionati
+                    .Select(x => x.IdMacchinaNavigation?.Nome ?? string.Empty)
+                    .Where(x => x.Length > 0)
+                    .Distinct()
+                    .OrderBy(x => x)
+                    .ToList();
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext?.Dispose();
+    }
+}

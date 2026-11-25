@@ -47,4 +47,6 @@ public partial class MacchinePisteLista
 
     [Column(TypeName = "date")]
     public DateTime DataInizio { get; set; }
+
+    public bool? InCampionato { get; set; }
 }

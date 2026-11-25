@@ -1,0 +1,43 @@
+﻿<h3>CampionatiUser</h3>
+
+@code {
+
+}
+@page "/campionatiuser"
+@layout UserLayout
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Campionati Disponibili"
+               TEntity="CampionatiLista"
+               MetaData="typeof(CampionatiUserListaMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="false"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="campionatiuser"
+               EditColumn="true"
+               IconEditCss="fas fa-eye fa-lg"
+               IconEditTooltip="Visualizza"
+               NewButton="false" />
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+}

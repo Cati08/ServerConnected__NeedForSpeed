@@ -41,9 +41,10 @@
             {
                 _menu.Add(new MenuGroup(isCollapsed: false)
                 {
-                    Name = "Ricerca",
-                    Icon = "fas fa-search fa-lg",
-                    Path = "Ricerca",
+                    Name = "Simulazione",
+                    Icon = "fa-solid fa-gauge-high",        //<i class="fa-solid fa-gauge-high"></i>
+                    Path = "Simulazione",
+                    
 
                     IMenuList = new List<IMenu>() {
                         new MenuItem() { Name = "Simulazione", Url = "/simulazione" },
@@ -53,13 +54,14 @@
 
                 _menu.Add(new MenuGroup(isCollapsed: false)
                 {
-                    Name = "Seleziona",
-                    Icon = "fas fa-tools fa-lg",
-                    Path = "Seleziona",
+                    Name = "Visualizzazione",
+                    Icon = "fas fa-regular fa-eye",
+                    Path = "Visualizzazione",
 
                     IMenuList = new List<IMenu>() {
                         new MenuItem() { Name = "Automobili", Url = "/automobili" },
                         new MenuItem() { Name = "Piste", Url = "/pisteuser" },
+                        new MenuItem() { Name = "Campionati disponibili", Url = "/campionatiuser" }
 
 }
                 });

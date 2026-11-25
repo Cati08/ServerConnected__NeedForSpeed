@@ -192,7 +192,7 @@ else
     private record TappaRow(Guid IdCampionato, DateTime? Inizio, Guid IdPista, string Nome, double Lunghezza, string Terreno);
     private record CampionatoInfo(int NumPiste, double LunghezzaTotale);
 
-    private readonly Dictionary<Guid, (string Nome, double Durata)> _campionatiDb = new();
+    private readonly Dictionary<Guid, (string Nome, double Durata, DateTime Inizio)> _campionatiDb = new();
     private List<TappaRow> _tappe = new();
     private Dictionary<Guid, CampionatoInfo> _campInfo = new();
 
@@ -257,12 +257,12 @@ else
 
             var campionati = await db.Set<Campionati>()
                 .AsNoTracking()
-                .Select(c => new { c.Id, c.Nome, Durata = (double?)c.Durata })
+                .Select(c => new { c.Id, c.Nome, Durata = (double?)c.Durata, c.DataInizio })
                 .ToListAsync();
 
             _campionatiDb.Clear();
             foreach (var c in campionati)
-                _campionatiDb[c.Id] = (c.Nome, c.Durata ?? 0);
+                _campionatiDb[c.Id] = (c.Nome, c.Durata ?? 0, c.DataInizio.Date);
 
             _tappe = await db.Set<CampionatiPiste>()
                 .AsNoTracking()
@@ -280,17 +280,25 @@ else
         }
     }
 
-    // Piste di un campionato attive alla data scelta: DataInizio <= data <= DataInizio + Durata del campionato
+    // Piste di un campionato attive alla data scelta.
+    // Il campionato dura Durata giorni da DataInizio (primo e ultimo giorno inclusi, come in Campionati_Dettaglio):
+    // la simulazione è possibile solo in quel periodo e una pista è attiva dalla sua DataInizio fino all'ultimo giorno del campionato.
     private List<TappaRow> TappeAttive(Guid idCampionato)
     {
-        double durata = _campionatiDb.TryGetValue(idCampionato, out var c) ? c.Durata : 0;
+        if (!_campionatiDb.TryGetValue(idCampionato, out var c))
+            return new List<TappaRow>();
+
         DateTime data = _dataSimulazione.Date;
+        DateTime inizioCampionato = c.Inizio;
+        DateTime fineCampionato = inizioCampionato.AddDays(Math.Max(c.Durata, 1) - 1);
+
+        if (data < inizioCampionato || data > fineCampionato)
+            return new List<TappaRow>();
 
         return _tappe
             .Where(t => t.IdCampionato == idCampionato
                      && t.Inizio.HasValue
-                     && data >= t.Inizio.Value.Date
-                     && data <= t.Inizio.Value.Date.AddDays(durata))
+                     && t.Inizio.Value.Date <= data)
             .OrderBy(t => t.Inizio)
             .ThenBy(t => t.Nome)
             .ToList();
@@ -371,15 +379,17 @@ private RenderFragment<RisultatoGaraRow> GiriTemplate => row =>
                         <td>@g.Distanza.ToString("0.0")</td>
                         <td>@g.Carburante.ToString("0.0")</td>
                         <td>@g.Gomme.ToString("0.0")</td>
-                        <td>@if (g.Nitro) {
-                        <span class="badge badge-warning">Nitro</span>
-                    }
-    </td>
-                    <td>@g.Evento</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                        <td>
+                            @if (g.Nitro)
+                            {
+                                <span class="badge badge-warning">Nitro</span>
+                            }
+                        </td>
+                        <td>@g.Evento</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
 </details>;
 
 // ---------------- selezione ----------------
