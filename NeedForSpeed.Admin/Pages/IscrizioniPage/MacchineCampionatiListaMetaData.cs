@@ -6,7 +6,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 
-namespace NeedForSpeed.Admin.Pages.MacchineCampionatiPage
+namespace NeedForSpeed.Admin.Pages.IscrizioniPage
 {
     /// <summary>
     /// <see cref="MacchineCampionatiLista"/>

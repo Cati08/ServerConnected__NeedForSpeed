@@ -74,6 +74,39 @@ else
                     </SmartForm>
                 </div>
 
+                @* Date di partecipazione delle piste al campionato *@
+                <div class="div-white mt-3">
+                    <h5 class="font-weight-bold border-bottom pb-2">Date delle piste nel campionato</h5>
+
+                    @if (PisteInCampionato().Count == 0)
+                    {
+                        <div class="text-muted">Nessuna pista associata.</div>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Pista</th>
+                                    <th>Data</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var cp in PisteInCampionato())
+                                {
+                                    <tr>
+                                        <td>@NomePista(cp)</td>
+                                        <td class="@(DataFuoriPeriodo(cp) ? "text-danger font-weight-bold" : "")"
+                                            title="@(DataFuoriPeriodo(cp) ? "Data fuori dal periodo del campionato" : "")">
+                                            @FormatData(cp.DataInizio)
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+
                 <div class="my-3">
                     <SmartFormButton DeleteButtonName="Elimina"
                                      IsDeleteEnabled="@(!_isNew)"
@@ -85,7 +118,7 @@ else
                                      OnSaveClick="(() => Apply())">
                         <ModalBodyContent>
                             Conferma di voler eliminare il campionato?<br />Questa azione non è reversibile.
-                            <br /><i class="mt-2">Se il campionato ha macchine iscritte o piste associate, non verrà rimosso.</i>
+                            <br /><i class="mt-2">Le piste associate vengono tolte dal campionato ma restano nell'elenco delle piste. Se il campionato ha macchine iscritte, non verrà rimosso.</i>
                         </ModalBodyContent>
                     </SmartFormButton>
                 </div>
@@ -132,7 +165,11 @@ else
     {
         // Solo la prima volta (come OnInitialized())
         if (!firstRender)
+        {
+            // ad ogni render: le piste appena aggiunte devono partire dalla data inizio del campionato
+            AllineaDatePiste();
             return;
+        }
 
         try
         {
@@ -184,6 +221,9 @@ else
         {
             // Pulisco gli errori prima di salvare
             _errorMessage.Clear();
+
+            // Piste appena aggiunte senza data: parto dalla data inizio del campionato
+            AllineaDatePiste(includiPisteSalvate: true);
 
             // Se è stata cambiata la data di una pista, sostituisco la riga (DataInizio è parte della chiave)
             SostituisciPisteConDataModificata();
@@ -286,24 +326,31 @@ else
             if (_item == null)
                 return;
 
-            // Il campionato non si può eliminare se è usato in altre tabelle (chiavi esterne)
+            // Il campionato non si può eliminare se ha macchine iscritte (storico delle iscrizioni)
             int macchine = _dbContext.Set<MacchineCampionati>().AsNoTracking().Count(x => x.IdCampionato == _item.Id);
-            int piste = _dbContext.Set<CampionatiPiste>().AsNoTracking().Count(x => x.IdCampionato == _item.Id);
 
-            if (macchine > 0 || piste > 0)
+            if (macchine > 0)
             {
                 _errorMessage.Show(
-                    $"Impossibile eliminare il campionato '{_item.Nome}'." + Environment.NewLine +
-                    $"Macchine iscritte: {macchine}. Piste associate: {piste}." + Environment.NewLine +
-                    "Rimuovere prima questi collegamenti.");
+                    $"Impossibile eliminare il campionato '{_item.Nome}': ha {macchine} macchine iscritte. " +
+                    "Rimuovi prima le macchine dal campionato (pulsante \"Modifica\" accanto alle macchine), poi riprova.");
 
                 _logger.LogWarning(
-                    "Eliminazione campionato {CampionatoId} bloccata: {Macchine} macchine, {Piste} piste",
-                    _item.Id, macchine, piste);
+                    "Eliminazione campionato {CampionatoId} bloccata: {Macchine} macchine iscritte",
+                    _item.Id, macchine);
 
                 return;
             }
 
+            // Eventuali date di piste cambiate e non ancora salvate: sistemo la chiave prima di toccare il tracker
+            SostituisciPisteConDataModificata();
+
+            // Le piste associate NON vengono eliminate: si eliminano solo i collegamenti campionato-pista
+            var collegamenti = _dbContext.Set<CampionatiPiste>()
+                .Where(x => x.IdCampionato == _item.Id)
+                .ToList();
+
+            _dbContext.Set<CampionatiPiste>().RemoveRange(collegamenti);
             _dbContext.Set<NeedForSpeed.Admin.Models.Campionati>().Remove(_item);
             _dbContext.SaveChanges();
 
@@ -330,11 +377,102 @@ else
         {
             var args = e.Parameters?.OfType<ModalAddRelationEventArgs>().FirstOrDefault();
 
-            if (args?.ItemAdded is CampionatiPiste cp && cp.DataInizio == default)
-                cp.DataInizio = PrimaDataLibera(cp) ?? _item.DataInizio.Date;
+            // La pista appena aggiunta parte SEMPRE dalla data inizio del campionato
+            // (la libreria può aver già messo una data sua, ad esempio quella di oggi)
+            if (args?.ItemAdded is CampionatiPiste cp && _item != null)
+            {
+                cp.DataInizio = _item.DataInizio.Date;
+                _dateImpostate[cp] = cp.DataInizio;
+            }
+
+            AllineaDatePiste(includiPisteSalvate: false);
+        }
+        // Chiusura della modal con la data della pista: controllo subito la data, l'errore appare dentro la modal
+        else if (e.EventName == Constants_Campionati.EventPistaModificata)
+        {
+            var args = e.Parameters?.OfType<ModalEditCloseEventArgs>().FirstOrDefault();
+
+            if (args?.ItemEdited is CampionatiPiste cp)
+            {
+                string? errore = ValidaDataPista(cp);
+
+                if (errore != null)
+                {
+                    args.Cancel = true;
+                    args.ErrorMessage = errore;
+                }
+            }
         }
 
         return Task.CompletedTask;
+    }
+
+    // Controllo della data di una singola pista (stesse regole del salvataggio).
+    // Non uso PisteAttive(): qui non devo toccare il tracker mentre la modal si sta chiudendo.
+    private string? ValidaDataPista(CampionatiPiste cp)
+    {
+        if (_item == null)
+            return null;
+
+        DateTime inizio = _item.DataInizio.Date;
+        DateTime fine = UltimoGiorno;
+        DateTime data = cp.DataInizio.Date;
+
+        if (data < inizio || data > fine)
+            return $"La data deve essere compresa tra il {inizio:dd/MM/yyyy} e il {fine:dd/MM/yyyy} (periodo del campionato).";
+
+        // La data di inizio del campionato è quella di partenza di tutte le piste nuove: qui non la blocco,
+        // altrimenti non si riuscirebbe a chiudere la modal. Se resta su più piste, lo segnala il salvataggio.
+        if (data != inizio)
+        {
+            Guid idPista = cp.IdPista != Guid.Empty ? cp.IdPista : (cp.IdPistaNavigation?.Id ?? Guid.Empty);
+
+            var altra = _item.CampionatiPiste.FirstOrDefault(x =>
+                !ReferenceEquals(x, cp)
+                && _dbContext.Entry(x).State != EntityState.Deleted
+                && (idPista == Guid.Empty || (x.IdPista != Guid.Empty ? x.IdPista : (x.IdPistaNavigation?.Id ?? Guid.Empty)) != idPista)
+                && x.DataInizio.Date == data);
+
+            if (altra != null)
+                return $"Il {data:dd/MM/yyyy} c'è già la pista {NomePista(altra)}. In un singolo giorno può esserci una sola pista: scegli un'altra data.";
+        }
+
+        return null;
+    }
+
+    // Data che il programma ha dato a ogni pista nuova (data inizio del campionato).
+    // Serve a capire se l'utente l'ha poi cambiata a mano dal modal (in quel caso non la tocco più).
+    private readonly Dictionary<CampionatiPiste, DateTime> _dateImpostate = new(ReferenceEqualityComparer.Instance);
+
+    // Le piste nuove partono dalla DataInizio del campionato e la seguono se questa cambia,
+    // finché l'utente non sceglie a mano un'altra data per quella pista.
+    // includiPisteSalvate = true (solo al salvataggio): anche le righe già salvate con la data vuota (01/01/0001)
+    // vengono portate alla DataInizio; la modifica della chiave la gestisce subito dopo SostituisciPisteConDataModificata.
+    private void AllineaDatePiste(bool includiPisteSalvate = false)
+    {
+        if (_item == null)
+            return;
+
+        DateTime inizio = _item.DataInizio.Date;
+
+        foreach (var x in _item.CampionatiPiste.ToList())
+        {
+            var stato = _dbContext.Entry(x).State;
+
+            if (stato == EntityState.Added || stato == EntityState.Detached)
+            {
+                // prima volta che la vedo, oppure ancora con la data che le avevo dato io (o vuota)
+                if (!_dateImpostate.TryGetValue(x, out DateTime impostata) || x.DataInizio == impostata || x.DataInizio == default)
+                {
+                    x.DataInizio = inizio;
+                    _dateImpostate[x] = inizio;
+                }
+            }
+            else if (includiPisteSalvate && stato != EntityState.Deleted && x.DataInizio == default)
+            {
+                x.DataInizio = inizio;
+            }
+        }
     }
 
     #endregion Piste (RelationalModal)
@@ -399,13 +537,6 @@ else
 
         var piste = PisteAttive();
 
-        // Una pista al giorno: non possono esserci più piste dei giorni del campionato
-        if (piste.Count > _item.Durata)
-        {
-            _errorMessage.Show($"Il campionato dura {_item.Durata} giorni ma ha {piste.Count} piste, e in ogni giorno può esserci una sola pista. Aumenta la durata o togli qualche pista.");
-            return false;
-        }
-
         // Le date delle piste devono cadere nel periodo del campionato:
         // da DataInizio per Durata giorni (primo e ultimo giorno inclusi)
         DateTime inizio = _item.DataInizio.Date;
@@ -428,15 +559,16 @@ else
             return false;
         }
 
-        // Una sola pista per data nello stesso campionato (copre anche l'indice univoco UQ_CampionatiPiste)
+        // In un singolo giorno può esserci una sola pista (vale anche per il giorno di inizio del campionato).
+        // Le piste nuove partono tutte dalla data di inizio: finché non se ne cambia la data, il salvataggio si ferma qui.
         var stessaData = piste
             .GroupBy(x => x.DataInizio.Date)
             .FirstOrDefault(g => g.Count() > 1);
 
         if (stessaData != null)
         {
-            string nomi = string.Join(" e ", stessaData.Select(NomePista));
-            _errorMessage.Show($"Le piste {nomi} hanno la stessa data ({stessaData.Key:dd/MM/yyyy}). In ogni giorno può esserci una sola pista: cambia la data di una delle due con l'icona a forma di ingranaggio.");
+            string nomi = string.Join(", ", stessaData.Select(NomePista));
+            _errorMessage.Show($"Le piste {nomi} hanno la stessa data di partecipazione ({stessaData.Key:dd/MM/yyyy}), ma in un singolo giorno può esserci una sola pista.");
             return false;
         }
 
@@ -454,25 +586,24 @@ else
             .ToList();
     }
 
+    // Piste da mostrare nella tabella delle date (esclude quelle tolte dalla griglia), in ordine di data
+    private List<CampionatiPiste> PisteInCampionato()
+    {
+        if (_item == null)
+            return new List<CampionatiPiste>();
+
+        return _item.CampionatiPiste
+            .Where(x => _dbContext.Entry(x).State != EntityState.Deleted)
+            .OrderBy(x => x.DataInizio)
+            .ThenBy(x => NomePista(x))
+            .ToList();
+    }
+
+    private bool DataFuoriPeriodo(CampionatiPiste x) =>
+        _item != null && (x.DataInizio.Date < _item.DataInizio.Date || x.DataInizio.Date > UltimoGiorno);
+
     // Ultimo giorno del campionato: DataInizio + Durata giorni (es. 30 giorni dal 01/06 -> fino al 30/06)
     private DateTime UltimoGiorno => _item.DataInizio.Date.AddDays(Math.Max(_item.Durata, 1) - 1);
-
-    // Prima data del periodo non ancora occupata da un'altra pista (null se il periodo è pieno)
-    private DateTime? PrimaDataLibera(CampionatiPiste? escludi)
-    {
-        var occupate = PisteAttive()
-            .Where(x => !ReferenceEquals(x, escludi))
-            .Select(x => x.DataInizio.Date)
-            .ToHashSet();
-
-        for (DateTime d = _item.DataInizio.Date; d <= UltimoGiorno; d = d.AddDays(1))
-        {
-            if (!occupate.Contains(d))
-                return d;
-        }
-
-        return null;
-    }
 
     // Le piste appena aggiunte dal modal non hanno la navigation caricata: il nome lo cerco sul DB (con cache)
     private readonly Dictionary<Guid, string> _nomiPiste = new();

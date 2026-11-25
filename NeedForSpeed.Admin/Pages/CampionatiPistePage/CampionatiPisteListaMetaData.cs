@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NeedForSpeed.Admin.Models;
-using NeedForSpeed.Admin.Pages.MacchineCampionatiPage;
+using NeedForSpeed.Admin.Pages.IscrizioniPage;
 using SmartDynamicBlazor.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;

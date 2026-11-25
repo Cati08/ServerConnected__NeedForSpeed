@@ -4,9 +4,13 @@
 @using NeedForSpeed.Admin
 @using NeedForSpeed.Admin.Models
 @using NeedForSpeed.Admin.Partials
+@using NeedForSpeed.Admin.Classes
+@using System.IO
 
 @inject IDbContextFactory<MainDbContext> _dbFactory
 @inject ILogger<Campionati_Lista> _logger
+@inject IJSRuntime _jsRuntime
+@inject Blazorise.INotificationService _notificationService
 
 @* Error message *@
 <div class="mt-3">
@@ -20,7 +24,7 @@
                MetaData="typeof(CampionatiListaMetaData)"
                Top="100"
                PageSize="50"
-               AllowExport="true"
+               AllowExport="false"
                OnError="SmartListOnError"
                DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
                SearchOnLoad="true"
@@ -30,12 +34,323 @@
                IconEditTooltip="Modifica"
                NewButton="true"
                CustomColumns='new CustomColumn<CampionatiLista>[] { new ("", _showMoreInfoColumn, 10), new ("", _showMacchineColumn, 11) }'
-               ExtensionRow="new ExtensionRow<CampionatiLista>(_infoRow)" />
+               ExtensionRow="new ExtensionRow<CampionatiLista>(_infoRow)" >
+        @* Visualizzazione del tasto esporta con logiche custom *@
+        <ActionBar>
+            <button @onclick="(() => _smartModalExport.Open())"
+                    type="button"
+                    class="btn btn-120 btn-success mr-3"
+                    disabled="@_exporting">
+                <i class="fas fa-file-export fa-lg mr-2"></i>
+                Esporta
+            </button>
+        </ActionBar>
+    </SmartList>
 </div>
+
+@* Modal per l'esportazione dei dati *@
+<SmartModal @ref="_smartModalExport" ModalTitle="Esporta dati" ModalSize="Blazorise.ModalSize.Small">
+    <ModalBodyRF>
+        <div>
+            Esportazione di tutti i campionati con le relative piste e macchine (Excel o CSV)
+        </div>
+    </ModalBodyRF>
+    <ModalFooterRF>
+        <button @onclick='(() => _smartModalExport.Close())' type="button" class="btn btn-100 btn-secondary">
+            Annulla
+        </button>
+        <button @onclick="DownloadCsv" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-csv fa-lg mr-2"></i>
+            Esporta CSV
+        </button>
+        <button @onclick="DownloadExcel" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-excel fa-lg mr-2"></i>
+            Esporta Excel
+        </button>
+    </ModalFooterRF>
+</SmartModal>
 
 @code
 {
     private MessageErrorPanel? _errorMessage;
+
+    #region Esporta Excel
+
+    private SmartModal _smartModalExport;
+    private bool _exporting;
+
+    // Carica da DB tutti i campionati con piste e macchine (un DbContext dedicato)
+    private async Task<List<NeedForSpeed.Admin.Models.Campionati>> GetCampionatiExcel()
+    {
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            return await db.Set<NeedForSpeed.Admin.Models.Campionati>()
+                .AsNoTracking()
+                .Include(x => x.CampionatiPiste)
+                    .ThenInclude(cp => cp.IdPistaNavigation)
+                .Include(x => x.MacchineCampionati)
+                    .ThenInclude(mc => mc.IdMacchinaNavigation)
+                .OrderByDescending(x => x.DataInizio)
+                .ThenBy(x => x.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento dei campionati per l'export Excel");
+            _errorMessage?.Show("Errore nel caricamento dei dati per l'esportazione");
+            return null;
+        }
+    }
+
+    private async Task DownloadExcel()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del documento excel in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var campionati = await GetCampionatiExcel();
+
+            if (campionati == null)
+                return;
+
+            using (MemoryStream mem = new())
+            {
+                using (var xls = new ExcelCreator())
+                {
+                    xls.Create(mem);
+                    xls.StyleExcel();
+
+                    xls.AddSheet("Campionati");
+
+                    xls.AddHeaderFromList(new()
+                    {
+                        "Campionato",
+                        "Durata (giorni)",
+                        "Data inizio campionato",
+                        "Elemento",
+                        "Nome",
+                        "Lunghezza (m)",
+                        "Tipo terreno",
+                        "Data pista"
+                    });
+
+                    foreach (var campionato in campionati)
+                    {
+                        // CAMPIONATO: riga di riepilogo evidenziata
+                        xls.NewRow();
+                        xls.AddCell(campionato.Nome ?? string.Empty, 2);
+                        xls.AddCell(campionato.Durata.ToString(), 2);
+                        xls.AddCell(campionato.DataInizio.ToString("dd/MM/yyyy"), 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddRow();
+
+                        // Piste del campionato
+                        foreach (var cp in campionato.CampionatiPiste
+                                     .OrderBy(x => x.DataInizio)
+                                     .ThenBy(x => x.IdPistaNavigation?.Nome))
+                        {
+                            xls.NewRow();
+                            xls.AddCell(campionato.Nome ?? string.Empty);
+                            xls.AddCell(campionato.Durata.ToString());
+                            xls.AddCell(campionato.DataInizio.ToString("dd/MM/yyyy"));
+                            xls.AddCell("Pista");
+                            xls.AddCell(cp.IdPistaNavigation?.Nome ?? string.Empty);
+                            xls.AddCell(cp.IdPistaNavigation?.Lunghezza.ToString() ?? string.Empty);
+                            xls.AddCell(cp.IdPistaNavigation?.TipoTerreno ?? string.Empty);
+                            xls.AddCell(cp.DataInizio.ToString("dd/MM/yyyy"));
+                            xls.AddRow();
+                        }
+
+                        // Macchine iscritte
+                        foreach (var mc in campionato.MacchineCampionati
+                                     .OrderBy(x => x.IdMacchinaNavigation?.Nome))
+                        {
+                            xls.NewRow();
+                            xls.AddCell(campionato.Nome ?? string.Empty);
+                            xls.AddCell(campionato.Durata.ToString());
+                            xls.AddCell(campionato.DataInizio.ToString("dd/MM/yyyy"));
+                            xls.AddCell("Macchina");
+                            xls.AddCell(mc.IdMacchinaNavigation?.Nome ?? string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddRow();
+                        }
+                    }
+
+                    xls.AddTable(tableName: "CampionatiTable", tableStyle: "None");
+                    xls.ApplyAutoWidth();
+                }
+
+                string fileName = $"Export_Campionati_{DateTime.Now:yyyy-MM-dd HH:mm}.xlsx";
+
+                mem.Position = 0;
+                await _jsRuntime.InvokeVoidAsync(
+                    "sdb.downloadFile",
+                    fileName,
+                    Convert.ToBase64String(mem.ToArray()));
+            }
+
+            await _notificationService.Success(
+                "Documento excel pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export Excel dei campionati");
+            _errorMessage?.Show("Errore durante la creazione del documento excel");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    // Esportazione CSV (separatore ";" e UTF-8 con BOM: si apre correttamente in Excel italiano)
+    private async Task DownloadCsv()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del file CSV in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var campionati = await GetCampionatiExcel();
+
+            if (campionati == null)
+                return;
+
+            const string sep = ";";
+
+            static string Csv(string? value)
+            {
+                value ??= string.Empty;
+
+                // Protezione da formule (CSV injection) quando il file viene aperto in Excel
+                if (value.Length > 0 && "=+-@".Contains(value[0]) && !decimal.TryParse(value, out _))
+                    value = "'" + value;
+
+                return value.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0
+                    ? "\"" + value.Replace("\"", "\"\"") + "\""
+                    : value;
+            }
+
+            var sb = new System.Text.StringBuilder();
+
+            sb.AppendLine(string.Join(sep, new[]
+            {
+                "Campionato", "Durata (giorni)", "Data inizio campionato", "Elemento",
+                "Nome", "Lunghezza (m)", "Tipo terreno", "Data pista"
+            }));
+
+            foreach (var campionato in campionati)
+            {
+                string[] testa =
+                {
+                    Csv(campionato.Nome),
+                    campionato.Durata.ToString(),
+                    campionato.DataInizio.ToString("dd/MM/yyyy")
+                };
+
+                var piste = campionato.CampionatiPiste
+                    .OrderBy(x => x.DataInizio)
+                    .ThenBy(x => x.IdPistaNavigation?.Nome)
+                    .ToList();
+
+                var macchine = campionato.MacchineCampionati
+                    .OrderBy(x => x.IdMacchinaNavigation?.Nome)
+                    .ToList();
+
+                // Campionato senza piste né macchine: lo esporto comunque con una riga
+                if (piste.Count == 0 && macchine.Count == 0)
+                {
+                    sb.AppendLine(string.Join(sep, testa.Concat(new[] { "", "", "", "", "" })));
+                    continue;
+                }
+
+                foreach (var cp in piste)
+                {
+                    sb.AppendLine(string.Join(sep, testa.Concat(new[]
+                    {
+                        "Pista",
+                        Csv(cp.IdPistaNavigation?.Nome),
+                        cp.IdPistaNavigation?.Lunghezza.ToString() ?? string.Empty,
+                        Csv(cp.IdPistaNavigation?.TipoTerreno),
+                        cp.DataInizio.ToString("dd/MM/yyyy")
+                    })));
+                }
+
+                foreach (var mc in macchine)
+                {
+                    sb.AppendLine(string.Join(sep, testa.Concat(new[]
+                    {
+                        "Macchina",
+                        Csv(mc.IdMacchinaNavigation?.Nome),
+                        "",
+                        "",
+                        ""
+                    })));
+                }
+            }
+
+            // UTF-8 con BOM, altrimenti Excel rovina le lettere accentate
+            var bytes = new System.Text.UTF8Encoding(true).GetPreamble()
+                .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
+                .ToArray();
+
+            string fileName = $"Export_Campionati_{DateTime.Now:yyyy-MM-dd HH:mm}.csv";
+
+            await _jsRuntime.InvokeVoidAsync(
+                "sdb.downloadFile",
+                fileName,
+                Convert.ToBase64String(bytes));
+
+            await _notificationService.Success(
+                "File CSV pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export CSV dei campionati");
+            _errorMessage?.Show("Errore durante la creazione del file CSV");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    #endregion Esporta Excel
 
     private void SmartListOnError(SmartError smartError)
     {
@@ -62,11 +377,11 @@
     {
         if (_macchineAperte.Contains(context.Id))
         {
-            <button @onclick=@((e) => { _macchineAperte.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi le macchine"><i class="fas fa-angle-down fa-lg"></i></button>
+            <button @onclick=@((e) => { _macchineAperte.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi le macchine"><i class="fas fa-angle-double-down"></i></button>
         }
         else
         {
-            <button @onclick=@(async (e) => { _macchineAperte.Add(context.Id); await LoadMacchineAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra le macchine"><i class="fas fa-angle-right fa-lg"></i></button>
+            <button @onclick=@(async (e) => { _macchineAperte.Add(context.Id); await LoadMacchineAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra le macchine"><i class="fas fa-angle-double-right"></i></button>
         }
     };
 

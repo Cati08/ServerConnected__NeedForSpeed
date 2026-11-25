@@ -68,7 +68,8 @@ namespace NeedForSpeed.Admin.Pages.CampionatiPage
             AllowRelationEdit = true,                                 // permette di cambiare la DataInizio della pista nel campionato
             RelationEditMetaData = typeof(CampionatiPisteEditMetaData),
             OrderByCondition = $"x => x.{nameof(Piste.Nome)}",
-            ModalOnAddRelationEventName = Constants_Campionati.EventPistaAggiunta)]
+            ModalOnAddRelationEventName = Constants_Campionati.EventPistaAggiunta,
+            EditModalOnCloseEventName = Constants_Campionati.EventPistaModificata)]
         public virtual ICollection<CampionatiPiste> CampionatiPiste { get; set; } = new List<CampionatiPiste>();
 
         [Display(Name = "Macchine", Order = 6)]
@@ -85,6 +86,7 @@ namespace NeedForSpeed.Admin.Pages.CampionatiPage
     public static class Constants_Campionati
     {
         public const string EventPistaAggiunta = "Campionati_PistaAggiunta";
+        public const string EventPistaModificata = "Campionati_PistaModificata";
     }
 
     /// <summary>

@@ -4,7 +4,7 @@ using SmartDynamicBlazor.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
-namespace NeedForSpeed.Admin.Pages.MacchinePistePage
+namespace NeedForSpeed.Admin.Pages.RisultatiPage
 {
     /// <summary>
     /// <see cref="MacchinePisteLista"/>
