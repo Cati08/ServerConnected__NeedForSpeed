@@ -15,14 +15,16 @@
 
 ## 👤 Piloti
 - [x] Aggiungere un sistema di **esperienza** per i piloti.
-- [ ] Incrementare automaticamente l'esperienza dopo ogni gara o torneo.
+- [ ] Incrementare automaticamente l'esperienza totale dopo ogni gara o torneo.
+- [ ] Incrementare automaticamente l'esperienza specifica di una pista dopo ogni corsa..
 - [ ] Fare in modo che l'esperienza acquisita influisca sulle prestazioni delle macchine utilizzate dal pilota.
 
 ## 🏆 Campionati
 - [x] Aggiungere una **DropDownList** per ciascun filtro disponibile, migliorando la selezione e la ricerca delle piste.
-- [ ] Quando creo un campionato le date di partenza di ogni pista devo essere di default quelle dell'inizio della DataInizio del campionato.
-- [ ] Modificare le frecce della relationalModal in modo che si distinguano( attraverso un titolo/ simbolo diversi)
-- [ ] Sistemare il tasto esporta in modo che salvi anche le piste che fanno parte dei campionati.
+- [x] Quando creo un campionato le date di partenza di ogni pista devo essere di default quelle dell'inizio della DataInizio del campionato.
+- [x] Modificare le frecce della relationalModal in modo che si distinguano( attraverso un titolo/ simbolo diversi)
+- [x] Sistemare il tasto esporta in modo che salvi anche le piste e le macchine che fanno parte dei campionati.
+- [x] Mettere una singola extention row con piste e macchine
 
 ## 🚘 MacchinePiste
 - [x] Aggiungere una **DropDownList** per tutti i filtri necessari.
@@ -30,7 +32,7 @@
 
 ## 🔗 MacchineCampionati
 - [ ] Spostare la sezione `MacchineCampionati` all'interno della sezione **Campionati**.
-- [ ] Integrare in Campionati entrambe le `RelationalModal`:
+- [x] Integrare in Campionati entrambe le `RelationalModal`:
   - Relazione con le **Piste**.
   - Relazione con le **Macchine**.
 - [ ] Implementare un sistema di richiesta di iscrizione ai campionati:
@@ -42,18 +44,17 @@
 ---
 ## 🪵log
 - [x] dare dei nomi che abbiano senso:
-- MacchinaPiste -> risultati
-- MacchineCampionati -> IscrizioniCampionati
+  - MacchinaPiste -> risultati
+  - MacchineCampionati -> IscrizioniCampionati
 - [x] togliere i filtri inutili
 - [x] mettere le DropDownList nei filtri
 
 ## 👥 Users
 
 # Login
-- [] aggiungere unsistema di login
+- [ ] aggiungere un sistema di login
+- [x] mettere DropDownList ai filtri delle pagine User 
 
-
-
-
-*Sezione da definire: funzionalità e modifiche da specificare.*
-
+## Simulazione
+- [x] Sistemare la logica della Simulazione
+- [x] I nomi dei campionati devono essere [Nome_Campionato (gg/MM/yyyy)]

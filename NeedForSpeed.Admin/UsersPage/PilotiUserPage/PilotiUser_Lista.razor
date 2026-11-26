@@ -1,0 +1,39 @@
+﻿@page "/pilotiuser"
+@layout UserLayout
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Piloti"
+               TEntity="PilotiPisteLista"
+               MetaData="typeof(PilotiUserMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="true"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(PilotiPisteLista.NominativoPilota) + " ASC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="pilotiuser"
+               EditColumn="false"
+               IconEditCss="fas fa-eye fa-lg"
+               IconEditTooltip="Visualizza"
+               NewButton="false" />
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+}

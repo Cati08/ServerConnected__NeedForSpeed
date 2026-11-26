@@ -38,7 +38,7 @@
             @if (_itemFound.Value)
             {
                 <div class="page-title ml-2">
-                    <b>Automobile - @_item?.Nome</b>
+                    <b>Pista - @_item?.Nome</b>
                 </div>
             }
             else
@@ -86,7 +86,7 @@
 
     private PrimaryKeysClass _primaryKeysClass;
     private MessageErrorPanel _errorMessage;
-    private const string _urlBase = "piste";
+    private const string _urlBase = "pisteuser";
 
     private bool? _itemFound = null;
     private Piste? _item;

@@ -39,6 +39,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[PilotiPiste]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[Piste]",
          "ObjectType": 0
       },
@@ -64,6 +68,10 @@
       },
       {
          "Name": "[dbo].[PilotiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[PilotiPisteLista]",
          "ObjectType": 3
       },
       {

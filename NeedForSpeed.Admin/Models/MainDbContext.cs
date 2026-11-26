@@ -37,6 +37,10 @@ public partial class MainDbContext : DbContext
 
     public virtual DbSet<PilotiLista> PilotiLista { get; set; }
 
+    public virtual DbSet<PilotiPiste> PilotiPiste { get; set; }
+
+    public virtual DbSet<PilotiPisteLista> PilotiPisteLista { get; set; }
+
     public virtual DbSet<Piste> Piste { get; set; }
 
     public virtual DbSet<PisteLista> PisteLista { get; set; }
@@ -157,6 +161,26 @@ public partial class MainDbContext : DbContext
         modelBuilder.Entity<PilotiLista>(entity =>
         {
             entity.ToView("PilotiLista");
+        });
+
+        modelBuilder.Entity<PilotiPiste>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__PilotiPi__3214EC0711637C45");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+
+            entity.HasOne(d => d.IdPilotaNavigation).WithMany(p => p.PilotiPiste)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__PilotiPis__IdPil__6C040022");
+
+            entity.HasOne(d => d.IdPistaNavigation).WithMany(p => p.PilotiPiste)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__PilotiPis__IdPis__6CF8245B");
+        });
+
+        modelBuilder.Entity<PilotiPisteLista>(entity =>
+        {
+            entity.ToView("PilotiPisteLista");
         });
 
         modelBuilder.Entity<Piste>(entity =>

@@ -29,4 +29,7 @@ public partial class Piste
 
     [InverseProperty("IdPistaNavigation")]
     public virtual ICollection<MacchinePiste> MacchinePiste { get; set; } = new List<MacchinePiste>();
+
+    [InverseProperty("IdPistaNavigation")]
+    public virtual ICollection<PilotiPiste> PilotiPiste { get; set; } = new List<PilotiPiste>();
 }
