@@ -6,7 +6,7 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
     //  Non dipende dal database: lavora su CarSpec / TrackSpec.
     // ------------------------------------------------------------------
 
-    public enum TipoEvento { Nessuno, DannoGomme, Pioggia, MotoreBruciato }
+    public enum TipoEvento { Nessuno, DannoGomme, RiparazioneGomme, Pioggia, MotoreBruciato }
     public enum TipoVeicolo { Generico, Sportiva, Elettrica, Fuoristrada, Moto }
 
     /// <summary>Dati di una macchina (copiati dalla tabella Macchine).</summary>
@@ -243,12 +243,14 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
             int roll = _rnd.Next(1, 1001); // 1..1000
             var evento = roll <= 950 ? TipoEvento.Nessuno
                        : roll <= 980 ? TipoEvento.DannoGomme
+                       : roll <= 990 ? TipoEvento.RiparazioneGomme
                        : roll <= 999 ? TipoEvento.Pioggia
                        : TipoEvento.MotoreBruciato;
 
             switch (evento)
             {
                 case TipoEvento.DannoGomme: car.Tire -= 12; return "Gomme danneggiate (-12)";
+                case TipoEvento.RiparazioneGomme: car.Tire += 50; return "Gomme riparate (+50)";
                 case TipoEvento.Pioggia: car.Tire -= 15; return "Pioggia improvvisa (-15 gomme)";
                 case TipoEvento.MotoreBruciato: car.CanDrive = false; return "Motore in avaria";
                 default: return null;

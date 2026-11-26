@@ -15,5 +15,5 @@ public partial class MacchineLista
 }
 
 
-namespace NeedForSpeed.Admin.Models;
-public partial class 
+//namespace NeedForSpeed.Admin.Models;
+//public partial class 

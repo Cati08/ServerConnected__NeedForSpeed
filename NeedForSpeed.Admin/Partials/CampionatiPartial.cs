@@ -16,6 +16,9 @@ namespace NeedForSpeed.Admin.Models
         /// <summary>Piste del campionato, caricate in modo asincrono alla prima apertura della riga.</summary>
         [NotMapped]
         public List<CampionatiPiste>? PisteList { get; set; }
+    
+        
+
     }
 
 }

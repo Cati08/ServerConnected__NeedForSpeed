@@ -26,7 +26,7 @@
     <div class="text-muted small mt-2">
         @if (_campionato)
         {
-            <span>Scegli la data della simulazione e un campionato: si corrono le sue piste attive in quella data (almeno 2), in ordine di data di inizio. A ogni gara i punti sono 25-18-15-12-10-8-6-4-2-1 per chi taglia il traguardo.</span>
+            <span>Scegli la data della simulazione e un campionato: si corrono tutte le sue piste (almeno 2), in ordine di data di inizio; il campionato deve essere in corso alla data scelta. A ogni gara i punti sono 25-18-15-12-10-8-6-4-2-1 per chi taglia il traguardo.</span>
         }
         else
         {
@@ -45,7 +45,7 @@
     <div class="text-muted small mt-2">
         @if (_campionato)
         {
-            <span>Numero di piste e lunghezza totale sono calcolati sulle piste del campionato attive alla data scelta.</span>
+            <span>Sono selezionabili solo i campionati in corso alla data scelta. Numero di piste e lunghezza totale riguardano tutte le piste del campionato.</span>
         }
         else
         {
@@ -79,13 +79,13 @@ else
     <div class="div-white mb-3">
         <SmartList Source="typeof(MainDbContext)"
                    Title="Campionati"
-                   TEntity="Campionati"
+                   TEntity="CampionatiLista"
                    MetaData="typeof(CampionatiUsersListaMetaData)"
                    Top="100"
                    PageSize="50"
                    AllowExport="false"
                    OnError="SmartListOnError"
-                   DefaultOrder=@(nameof(Campionati.Nome) + " ASC")
+                   DefaultOrder=@(nameof(CampionatiLista.Nome) + " ASC")
                    SearchOnLoad="true"
                    UseSession="false"
                    CustomColumns="_campionatiColumns"
@@ -199,7 +199,7 @@ else
     // Colonne custom per le SmartList
     private CustomColumn<Piste>[] _trackColumns = Array.Empty<CustomColumn<Piste>>();
     private CustomColumn<MacchineLista>[] _carColumns = Array.Empty<CustomColumn<MacchineLista>>();
-    private CustomColumn<Campionati>[] _campionatiColumns = Array.Empty<CustomColumn<Campionati>>();
+    private CustomColumn<CampionatiLista>[] _campionatiColumns = Array.Empty<CustomColumn<CampionatiLista>>();
     private ExtensionRow<RisultatoGaraRow>? _giriRow;
 
     // Risultati
@@ -234,9 +234,9 @@ else
         // ---- colonne della lista campionati: selezione + n. piste + lunghezza totale ----
         _campionatiColumns = new[]
         {
-            new CustomColumn<Campionati>("Seleziona", CampionatoSelectTemplate, 0, 1),
-            new CustomColumn<Campionati>("N. piste", CampionatoPisteTemplate, 2, 2),
-            new CustomColumn<Campionati>("Lunghezza totale (km)", CampionatoLunghezzaTemplate, 3, 3)
+            new CustomColumn<CampionatiLista>("Seleziona", CampionatoSelectTemplate, 0, 1),
+            new CustomColumn<CampionatiLista>("N. piste", CampionatoPisteTemplate, 2, 2),
+            new CustomColumn<CampionatiLista>("Lunghezza totale (km)", CampionatoLunghezzaTemplate, 3, 3)
         };
 
         // ---- riga espandibile con il dettaglio giro per giro ----
@@ -280,40 +280,39 @@ else
         }
     }
 
-    // Piste di un campionato attive alla data scelta.
-    // Il campionato dura Durata giorni da DataInizio (primo e ultimo giorno inclusi, come in Campionati_Dettaglio):
-    // la simulazione è possibile solo in quel periodo e una pista è attiva dalla sua DataInizio fino all'ultimo giorno del campionato.
-    private List<TappaRow> TappeAttive(Guid idCampionato)
+    // Un campionato è simulabile alla data scelta se questa cade nel suo periodo:
+    // dura Durata giorni da DataInizio (primo e ultimo giorno inclusi, come in Campionati_Dettaglio).
+    private bool CampionatoAttivo(Guid idCampionato)
     {
         if (!_campionatiDb.TryGetValue(idCampionato, out var c))
-            return new List<TappaRow>();
+            return false;
 
         DateTime data = _dataSimulazione.Date;
-        DateTime inizioCampionato = c.Inizio;
-        DateTime fineCampionato = inizioCampionato.AddDays(Math.Max(c.Durata, 1) - 1);
+        DateTime fine = c.Inizio.AddDays(Math.Max(c.Durata, 1) - 1);
+        return data >= c.Inizio && data <= fine;
+    }
 
-        if (data < inizioCampionato || data > fineCampionato)
-            return new List<TappaRow>();
-
-        return _tappe
-            .Where(t => t.IdCampionato == idCampionato
-                     && t.Inizio.HasValue
-                     && t.Inizio.Value.Date <= data)
+    // TUTTE le piste del campionato, in ordine di data di inizio (la data della simulazione non le filtra).
+    private List<TappaRow> TappeCampionato(Guid idCampionato)
+        => _tappe
+            .Where(t => t.IdCampionato == idCampionato)
             .OrderBy(t => t.Inizio)
             .ThenBy(t => t.Nome)
             .ToList();
-    }
+
+    private bool CampionatoSelezionabile(Guid id)
+        => CampionatoAttivo(id) && InfoCampionato(id).NumPiste >= 2;
 
     private void RicalcolaInfoCampionati()
     {
         _campInfo = _campionatiDb.Keys.ToDictionary(id => id, id =>
         {
-            var tappe = TappeAttive(id);
+            var tappe = TappeCampionato(id);
             return new CampionatoInfo(tappe.Count, tappe.Sum(t => t.Lunghezza));
         });
 
-        // se il campionato scelto non ha abbastanza piste alla nuova data, tolgo la selezione
-        if (_selCampionato.HasValue && InfoCampionato(_selCampionato.Value).NumPiste < 2)
+        // se il campionato scelto non è più simulabile alla nuova data, tolgo la selezione
+        if (_selCampionato.HasValue && !CampionatoSelezionabile(_selCampionato.Value))
             _selCampionato = null;
     }
 
@@ -332,43 +331,43 @@ else
         => _campInfo.TryGetValue(id, out var i) ? i : new CampionatoInfo(0, 0);
 
     // ---------------- template delle colonne ----------------
-    private RenderFragment<Campionati> CampionatoSelectTemplate => item =>
+    private RenderFragment<CampionatiLista> CampionatoSelectTemplate => item =>
         @<div class="d-flex align-items-center justify-content-center">
-                <input type="radio" name="campionato"
-                       disabled="@(InfoCampionato(item.Id).NumPiste < 2)"
-                       checked="@(_selCampionato == item.Id)"
-                       @onchange="() => _selCampionato = item.Id" />
+            <input type="radio" name="campionato"
+                   disabled="@(!CampionatoSelezionabile(item.Id))"
+                   checked="@(_selCampionato == item.Id)"
+                   @onchange="() => _selCampionato = item.Id" />
         </div>;
 
-private RenderFragment<Campionati> CampionatoPisteTemplate => item =>
-@<span>@(InfoCampionato(item.Id).NumPiste)</span>;
+    private RenderFragment<CampionatiLista> CampionatoPisteTemplate => item =>
+    @<span>@(InfoCampionato(item.Id).NumPiste)</span>;
 
-private RenderFragment<Campionati> CampionatoLunghezzaTemplate => item =>
-    @<span>@(InfoCampionato(item.Id).LunghezzaTotale.ToString("0.##"))</span>;
+    private RenderFragment<CampionatiLista> CampionatoLunghezzaTemplate => item =>
+        @<span>@(InfoCampionato(item.Id).LunghezzaTotale.ToString("0.##"))</span>;
 
-private RenderFragment<Piste> TrackTemplate => item =>
-    @<div class="d-flex align-items-center justify-content-center">
+    private RenderFragment<Piste> TrackTemplate => item =>
+        @<div class="d-flex align-items-center justify-content-center">
             <input type="radio" name="pista" checked="@_selTracks.Contains(item.Id)"
                    @onchange="() => SelectSingleTrack(item.Id)" />
-    </div>;
+        </div>;
 
-private RenderFragment<MacchineLista> CarCheckTemplate => item =>
-@<input type="checkbox" checked="@_selCars.Contains(item.Id)"
-    @onchange="e => ToggleCar(item.Id, (bool)e.Value!)" />;
+    private RenderFragment<MacchineLista> CarCheckTemplate => item =>
+    @<input type="checkbox" checked="@_selCars.Contains(item.Id)"
+                @onchange="e => ToggleCar(item.Id, (bool)e.Value!)" />;
 
-private RenderFragment<MacchineLista> CarMineTemplate => item =>
-@<input type="radio" name="mia"
-           disabled="@(!_selCars.Contains(item.Id))"
-           checked="@(_myCar == item.Id)"
-    @onchange="() => _myCar = item.Id" />;
+    private RenderFragment<MacchineLista> CarMineTemplate => item =>
+    @<input type="radio" name="mia"
+                disabled="@(!_selCars.Contains(item.Id))"
+                checked="@(_myCar == item.Id)"
+                @onchange="() => _myCar = item.Id" />;
 
-private RenderFragment<RisultatoGaraRow> GiriTemplate => row =>
-@<details class="small px-3 pb-2">
+    private RenderFragment<RisultatoGaraRow> GiriTemplate => row =>
+    @<details class="small px-3 pb-2">
         <summary class="pointer">Dettaglio giri (@row.Giri.Count)</summary>
-    @if (row.Note.Count > 0)
-    {
+        @if (row.Note.Count > 0)
+        {
             <div class="text-muted my-1">@string.Join(" · ", row.Note)</div>
-    }
+        }
         <table class="table table-sm table-borderless mb-0">
             <thead><tr><th>Giro</th><th>Distanza</th><th>Carburante</th><th>Gomme</th><th>Nitro</th><th>Evento</th></tr></thead>
             <tbody>
@@ -390,298 +389,309 @@ private RenderFragment<RisultatoGaraRow> GiriTemplate => row =>
                 }
             </tbody>
         </table>
-</details>;
+    </details>;
 
-// ---------------- selezione ----------------
-private async Task SetModalita(bool campionato)
-{
-_campionato = campionato;
-_ran = false;
+    // ---------------- selezione ----------------
+    private async Task SetModalita(bool campionato)
+    {
+        _campionato = campionato;
+        _ran = false;
 
-// gara singola: al massimo una pista
-if (_selTracks.Count > 1)
-_selTracks.RemoveRange(1, _selTracks.Count - 1);
+        // gara singola: al massimo una pista
+        if (_selTracks.Count > 1)
+            _selTracks.RemoveRange(1, _selTracks.Count - 1);
 
-// campionato: ricarico i dati aggiornati dal DB
-if (campionato)
-await CaricaDatiCampionati();
-}
+        // campionato: ricarico i dati aggiornati dal DB
+        if (campionato)
+            await CaricaDatiCampionati();
+    }
 
-private void SelectSingleTrack(Guid id)
-{
-_selTracks.Clear();
-_selTracks.Add(id);
-}
+    private void SelectSingleTrack(Guid id)
+    {
+        _selTracks.Clear();
+        _selTracks.Add(id);
+    }
 
-private void ToggleTrack(Guid id, bool on)
-{
-if (on && !_selTracks.Contains(id)) _selTracks.Add(id);
-else if (!on) _selTracks.Remove(id);
-}
+    private void ToggleTrack(Guid id, bool on)
+    {
+        if (on && !_selTracks.Contains(id)) _selTracks.Add(id);
+        else if (!on) _selTracks.Remove(id);
+    }
 
-private void ToggleCar(Guid id, bool on)
-{
-if (on) _selCars.Add(id);
-else
-{
-_selCars.Remove(id);
-if (_myCar == id) _myCar = null;
-}
-}
+    private void ToggleCar(Guid id, bool on)
+    {
+        if (on) _selCars.Add(id);
+        else
+        {
+            _selCars.Remove(id);
+            if (_myCar == id) _myCar = null;
+        }
+    }
 
-// ---------------- avvio ----------------
-private async Task Avvia()
-{
-try
-{
-if (_selCars.Count < 2)
-{
-_errorMessage?.Show("Seleziona almeno 2 macchine.");
-return;
-}
-if (_campionato && _selCampionato == null)
-{
-_errorMessage?.Show("Seleziona un campionato.");
-return;
-}
-if (!_campionato && _selTracks.Count == 0)
-{
-_errorMessage?.Show("Seleziona una pista.");
-return;
-}
+    // ---------------- avvio ----------------
+    private async Task Avvia()
+    {
+        try
+        {
+            if (_selCars.Count < 2)
+            {
+                _errorMessage?.Show("Seleziona almeno 2 macchine.");
+                return;
+            }
+            if (_campionato && _selCampionato == null)
+            {
+                _errorMessage?.Show("Seleziona un campionato.");
+                return;
+            }
+            if (!_campionato && _selTracks.Count == 0)
+            {
+                _errorMessage?.Show("Seleziona una pista.");
+                return;
+            }
 
-_running = true;
-_esitoSalvataggio = "";
-_dataEsecuzione = _dataSimulazione.Date;
+            _running = true;
+            _esitoSalvataggio = "";
+            _dataEsecuzione = _dataSimulazione.Date;
 
-// Le liste mostrano solo alcune colonne (MacchineLista): per la simulazione servono
-// tutti i dati (gomme, serbatoio...), quindi rileggo le entità complete dal database.
-await using var db = await _dbFactory.CreateDbContextAsync();
+            // Le liste mostrano solo alcune colonne (MacchineLista): per la simulazione servono
+            // tutti i dati (gomme, serbatoio...), quindi rileggo le entità complete dal database.
+            await using var db = await _dbFactory.CreateDbContextAsync();
 
-var carIds = _selCars.ToList();
-var cars = await db.Set<Macchine>()
-.AsNoTracking()
-.Where(x => carIds.Contains(x.Id))
-.OrderBy(x => x.Nome)
-.Select(x => new CarSpec(
-x.Id, x.Nome, x.Tipo,
-x.Velocita, x.CarburanteMax, x.ConsumoCarburante,
-x.SaluteMaxGomme, x.ConsumoGomme,
-x.ModalitaNitro, x.VelocitaNitro, x.ConsumoNitro))
-.ToListAsync();
+            var carIds = _selCars.ToList();
+            var cars = await db.Set<Macchine>()
+            .AsNoTracking()
+            .Where(x => carIds.Contains(x.Id))
+            .OrderBy(x => x.Nome)
+            .Select(x => new CarSpec(
+            x.Id, x.Nome, x.Tipo,
+            x.Velocita, x.CarburanteMax, x.ConsumoCarburante,
+            x.SaluteMaxGomme, x.ConsumoGomme,
+            x.ModalitaNitro, x.VelocitaNitro, x.ConsumoNitro))
+            .ToListAsync();
 
-List<TrackSpec> tracks;
-List<TappaRow>? tappeCamp = null;   // tappe (con la loro DataInizio) del campionato simulato
-_titoloCampionato = "";
+            List<TrackSpec> tracks;
+            List<TappaRow>? tappeCamp = null;   // tappe (con la loro DataInizio) del campionato simulato
+            _titoloCampionato = "";
 
-if (_campionato)
-{
-// dati aggiornati dal DB, poi le piste del campionato attive alla data scelta
-await CaricaDatiCampionati();
+            if (_campionato)
+            {
+                // dati aggiornati dal DB, poi le piste del campionato attive alla data scelta
+                await CaricaDatiCampionati();
 
-var idCampionato = _selCampionato!.Value;
-var tappe = TappeAttive(idCampionato);
+                var idCampionato = _selCampionato!.Value;
+                if (!CampionatoAttivo(idCampionato))
+                {
+                    _errorMessage?.Show("Il campionato scelto non è in corso alla data indicata.");
+                    return;
+                }
 
-if (tappe.Count < 2)
-{
-_errorMessage?.Show("Il campionato scelto ha meno di 2 piste attive alla data indicata.");
-return;
-}
+                var tappe = TappeCampionato(idCampionato);
 
-tappeCamp = tappe;
-tracks = tappe.Select(t => new TrackSpec(t.IdPista, t.Nome, (int)t.Lunghezza, t.Terreno)).ToList();
-_titoloCampionato = $"{_campionatiDb[idCampionato].Nome} ({_dataEsecuzione:dd/MM/yyyy})";
-}
-else
-{
-var trackIds = _selTracks.ToList();
-var trackData = await db.Set<Piste>()
-.AsNoTracking()
-.Where(x => trackIds.Contains(x.Id))
-.Select(x => new TrackSpec(x.Id, x.Nome, (int)x.Lunghezza, x.TipoTerreno))
-.ToListAsync();
+                if (tappe.Count < 2)
+                {
+                    _errorMessage?.Show("Il campionato scelto ha meno di 2 piste.");
+                    return;
+                }
 
-tracks = trackIds.Select(id => trackData.First(t => t.Id == id)).ToList();
-}
+                tappeCamp = tappe;
+                tracks = tappe.Select(t => new TrackSpec(t.IdPista, t.Nome, (int)t.Lunghezza, t.Terreno)).ToList();
+                _titoloCampionato = $"{_campionatiDb[idCampionato].Nome} ({_dataEsecuzione:dd/MM/yyyy})";
+            }
+            else
+            {
+                var trackIds = _selTracks.ToList();
+                var trackData = await db.Set<Piste>()
+                .AsNoTracking()
+                .Where(x => trackIds.Contains(x.Id))
+                .Select(x => new TrackSpec(x.Id, x.Nome, (int)x.Lunghezza, x.TipoTerreno))
+                .ToListAsync();
 
-// ---- simulazione ----
-var engine = new RaceEngine();
-var races = engine.SimulateChampionship(tracks, cars);
+                tracks = trackIds.Select(id => trackData.First(t => t.Id == id)).ToList();
+            }
 
-_ranCampionato = _campionato;
-_gare = races.Select(BuildGaraView).ToList();
+            // ---- simulazione ----
+            var engine = new RaceEngine();
+            var races = engine.SimulateChampionship(tracks, cars);
 
-_standingRows = _campionato
-? RaceEngine.ComputeStandings(races).Select(s => new ClassificaCampionatoRow
-{
-Posizione = s.Posizione,
-Macchina = (s.Car.Id == _myCar ? "★ " : "") + s.Car.Nome,
-Punti = s.Punti,
-Vittorie = s.Vittorie,
-Ritiri = s.Ritiri,
-TempoTotale = RaceEngine.FormatTempo(s.TempoTotale)
-}).ToList()
-: new();
+            _ranCampionato = _campionato;
+            _gare = races.Select(BuildGaraView).ToList();
 
-_ran = true;
+            _standingRows = _campionato
+            ? RaceEngine.ComputeStandings(races).Select(s => new ClassificaCampionatoRow
+            {
+                Posizione = s.Posizione,
+                Macchina = (s.Car.Id == _myCar ? "★ " : "") + s.Car.Nome,
+                Punti = s.Punti,
+                Vittorie = s.Vittorie,
+                Ritiri = s.Ritiri,
+                TempoTotale = RaceEngine.FormatTempo(s.TempoTotale)
+            }).ToList()
+            : new();
 
-// ---- salvataggio dei risultati nel database ----
-try
-{
-var (nuoveIscrizioni, risultati) = await SalvaRisultati(
-races, _campionato ? _selCampionato : null, tappeCamp, _dataEsecuzione);
+            _ran = true;
 
-_esitoSalvataggio = _campionato
-? $"Risultati salvati nel database: {risultati} risultati (MacchinePiste), {nuoveIscrizioni} nuove iscrizioni di macchine al campionato (MacchineCampionati)."
-: $"Risultati salvati nel database: {risultati} risultati (MacchinePiste).";
-}
-catch (Exception exSalva)
-{
-string errSalva = "Simulazione completata ma salvataggio sul database non riuscito: "
-+ (exSalva.InnerException?.Message ?? exSalva.Message);
-_errorMessage?.Show(errSalva);
-_logger.LogError(exSalva, "Errore durante il salvataggio dei risultati della simulazione");
-}
-}
-catch (Exception ex)
-{
-const string error = "Errore durante la simulazione.";
-_errorMessage?.Show(error);
-_logger.LogError(ex, error);
-}
-finally
-{
-_running = false;
-}
-}
+            // ---- salvataggio dei risultati nel database ----
+            try
+            {
+                var (nuoveIscrizioni, risultati) = await SalvaRisultati(
+                races, _campionato ? _selCampionato : null, tappeCamp, _dataEsecuzione);
 
-// Salva i risultati nel DB (in una transazione).
-//  - Campionato: iscrizioni mancanti in MacchineCampionati + un record in MacchinePiste per ogni macchina e pista,
-//    con IdCampionato e DataInizio della tappa (CampionatiPiste): le FK FK_MacchinePiste_Tappa e
-//    FK_MacchinePiste_Iscrizione richiedono che la DataInizio coincida in tutte e tre le tabelle.
-//  - Gara singola: un record in MacchinePiste per ogni macchina, con IdCampionato = null e DataInizio = data della simulazione.
-private async Task<(int NuoveIscrizioni, int Risultati)> SalvaRisultati(
-List<RaceOutcome> races, Guid? idCampionato, List<TappaRow>? tappe, DateTime dataSimulazione)
-{
-await using var db = await _dbFactory.CreateDbContextAsync();
-await using var tx = await db.Database.BeginTransactionAsync();
+                _esitoSalvataggio = _campionato
+                ? $"Risultati salvati nel database: {risultati} risultati (MacchinePiste), {nuoveIscrizioni} nuove iscrizioni di macchine al campionato (MacchineCampionati)."
+                : $"Risultati salvati nel database: {risultati} risultati (MacchinePiste).";
+            }
+            catch (Exception exSalva)
+            {
+                string errSalva = "Simulazione completata ma salvataggio sul database non riuscito: "
+                + (exSalva.InnerException?.Message ?? exSalva.Message);
+                _errorMessage?.Show(errSalva);
+                _logger.LogError(exSalva, "Errore durante il salvataggio dei risultati della simulazione");
+            }
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore durante la simulazione.";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
 
-int nuoveIscrizioni = 0;
+    // Salva i risultati nel DB (in una transazione).
+    //  - Campionato: iscrizioni mancanti in MacchineCampionati + un record in MacchinePiste per ogni macchina e pista,
+    //    con IdCampionato e DataInizio della tappa (CampionatiPiste): le FK FK_MacchinePiste_Tappa e
+    //    FK_MacchinePiste_Iscrizione richiedono che la DataInizio coincida in tutte e tre le tabelle.
+    //  - Gara singola: un record in MacchinePiste per ogni macchina, con IdCampionato = null e DataInizio = data della simulazione.
+    private async Task<(int NuoveIscrizioni, int Risultati)> SalvaRisultati(
+    List<RaceOutcome> races, Guid? idCampionato, List<TappaRow>? tappe, DateTime dataSimulazione)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
 
-if (idCampionato.HasValue && tappe != null)
-{
-var idCamp = idCampionato.Value;
-var carIds = races.SelectMany(r => r.Classifica.Select(c => c.Car.Id)).Distinct().ToList();
-var dateTappe = tappe.Select(t => t.Inizio!.Value.Date).Distinct().ToList();
+        int nuoveIscrizioni = 0;
 
-// iscrizioni già presenti per questo campionato
-var esistenti = await db.Set<MacchineCampionati>()
-.AsNoTracking()
-.Where(x => x.IdCampionato == idCamp && carIds.Contains(x.IdMacchina))
-.Select(x => new { x.IdMacchina, Inizio = (DateTime?)x.DataInizio })
-.ToListAsync();
+        if (idCampionato.HasValue && tappe != null)
+        {
+            var idCamp = idCampionato.Value;
+            var carIds = races.SelectMany(r => r.Classifica.Select(c => c.Car.Id)).Distinct().ToList();
 
-var presenti = esistenti
-.Where(e => e.Inizio.HasValue)
-.Select(e => (e.IdMacchina, e.Inizio!.Value.Date))
-.ToHashSet();
+            // FK_MacchinePiste_Iscrizione (DataInizio, IdCampionato, IdMacchina) -> MacchineCampionati:
+            // serve un'iscrizione per ogni macchina E per ogni data di pista (CampionatiPiste, sola lettura).
+            var dateTappe = tappe
+            .Select(t => (t.Inizio ?? _campionatiDb[idCamp].Inizio).Date)
+            .Distinct()
+            .ToList();
 
-// aggiungo le iscrizioni mancanti: una per macchina e per ogni DataInizio delle tappe
-foreach (var carId in carIds)
-{
-foreach (var data in dateTappe)
-{
-if (presenti.Contains((carId, data)))
-continue;
+            // iscrizioni già presenti per questo campionato
+            var esistenti = await db.Set<MacchineCampionati>()
+            .AsNoTracking()
+            .Where(x => x.IdCampionato == idCamp && carIds.Contains(x.IdMacchina))
+            .Select(x => new { x.IdMacchina, x.DataInizio })
+            .ToListAsync();
 
-db.Set<MacchineCampionati>().Add(new MacchineCampionati
-{
-Id = Guid.NewGuid(),
-IdCampionato = idCamp,
-IdMacchina = carId,
-DataInizio = data
-});
-nuoveIscrizioni++;
-}
-}
+            var presenti = esistenti
+            .Select(e => (e.IdMacchina, e.DataInizio.Date))
+            .ToHashSet();
 
-// prima le iscrizioni: i risultati le referenziano con una FK
-await db.SaveChangesAsync();
-}
+            // aggiungo solo le iscrizioni mancanti (UQ_MacchineCampionati: DataInizio, IdCampionato, IdMacchina)
+            foreach (var carId in carIds)
+            {
+                foreach (var data in dateTappe)
+                {
+                    if (presenti.Contains((carId, data)))
+                        continue;
 
-int risultati = 0;
+                    db.Set<MacchineCampionati>().Add(new MacchineCampionati
+                    {
+                        Id = Guid.NewGuid(),
+                        IdCampionato = idCamp,
+                        IdMacchina = carId,
+                        DataInizio = data
+                    });
+                    nuoveIscrizioni++;
+                }
+            }
 
-for (int i = 0; i < races.Count; i++)
-{
-var race = races[i];
+            // prima le iscrizioni: i risultati le referenziano con una FK
+            await db.SaveChangesAsync();
+        }
 
-// campionato: DataInizio della tappa; gara singola: data della simulazione
-DateTime data = idCampionato.HasValue && tappe != null
-? tappe[i].Inizio!.Value.Date
-: dataSimulazione.Date;
+        int risultati = 0;
 
-foreach (var r in race.Classifica)
-{
-db.Set<MacchinePiste>().Add(new MacchinePiste
-{
-Id = Guid.NewGuid(),
-IdPista = race.Track.Id,
-IdMacchina = r.Car.Id,
-IdCampionato = idCampionato,
-SecondiTot = (int)Math.Round(r.Tempo),
-Finita = r.Finita,
-Distanza = r.Distanza,
-DataInizio = data,
-GiroUtilizzoNitro = (short?)r.GiroNitro,   // null se il nitro non è stato usato
-posizioneFinale = (short)r.Posizione      // posizione in classifica di quella gara
-});
-risultati++;
-}
-}
+        for (int i = 0; i < races.Count; i++)
+        {
+            var race = races[i];
 
-await db.SaveChangesAsync();
-await tx.CommitAsync();
+            // campionato: DataInizio della tappa; gara singola: data della simulazione
+            DateTime data = idCampionato.HasValue && tappe != null
+            ? (tappe[i].Inizio ?? _campionatiDb[idCampionato!.Value].Inizio).Date
+            : dataSimulazione.Date;
 
-return (nuoveIscrizioni, risultati);
-}
+            foreach (var r in race.Classifica)
+            {
+                db.Set<MacchinePiste>().Add(new MacchinePiste
+                {
+                    Id = Guid.NewGuid(),
+                    IdPista = race.Track.Id,
+                    IdMacchina = r.Car.Id,
+                    IdCampionato = idCampionato,
+                    SecondiTot = (int)Math.Round(r.Tempo),
+                    Finita = r.Finita,
+                    Distanza = r.Distanza,
+                    DataInizio = data,
+                    GiroUtilizzoNitro = (short?)r.GiroNitro,   // null se il nitro non è stato usato
+                    posizioneFinale = (short)r.Posizione      // posizione in classifica di quella gara
+                });
+                risultati++;
+            }
+        }
 
-private GaraView BuildGaraView(RaceOutcome race)
-{
-var view = new GaraView
-{
-Titolo = race.Track.Nome,
-Dettagli = $"{race.Track.Lunghezza} km · {race.Track.Terreno} · {_dataEsecuzione:dd/MM/yyyy}",
-Righe = race.Classifica.Select(r => new RisultatoGaraRow
-{
-Posizione = r.Posizione,
-Macchina = (r.Car.Id == _myCar ? "★ " : "") + r.Car.Nome,
-Tempo = r.Finita ? RaceEngine.FormatTempo(r.Tempo) : "—",
-Distanza = $"{r.Distanza:0.0} km",
-Esito = r.Esito,
-Nitro = r.GiroNitro.HasValue ? $"Giro {r.GiroNitro}" : "—",
-Punti = r.Punti,
-Giri = r.Giri,
-Note = r.Note
-}).ToList()
-};
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
 
-var mine = race.Classifica.FirstOrDefault(r => r.Car.Id == _myCar);
-if (mine != null)
-{
-view.RiepilogoMia = mine.Finita
-? $"La tua {mine.Car.Nome}: {mine.Posizione}° posto"
-: $"La tua {mine.Car.Nome}: {mine.Esito}";
+        return (nuoveIscrizioni, risultati);
+    }
 
-view.RiepilogoMia += mine.GiroNitro.HasValue
-? $" · nitro usato al giro {mine.GiroNitro}"
-: " · nitro non usato";
-}
+    private GaraView BuildGaraView(RaceOutcome race)
+    {
+        var view = new GaraView
+        {
+            Titolo = race.Track.Nome,
+            Dettagli = $"{race.Track.Lunghezza} km · {race.Track.Terreno} · {_dataEsecuzione:dd/MM/yyyy}",
+            Righe = race.Classifica.Select(r => new RisultatoGaraRow
+            {
+                Posizione = r.Posizione,
+                Macchina = (r.Car.Id == _myCar ? "★ " : "") + r.Car.Nome,
+                Tempo = r.Finita ? RaceEngine.FormatTempo(r.Tempo) : "—",
+                Distanza = $"{r.Distanza:0.0} km",
+                Esito = r.Esito,
+                Nitro = r.GiroNitro.HasValue ? $"Giro {r.GiroNitro}" : "—",
+                Punti = r.Punti,
+                Giri = r.Giri,
+                Note = r.Note
+            }).ToList()
+        };
 
-return view;
-}
+        var mine = race.Classifica.FirstOrDefault(r => r.Car.Id == _myCar);
+        if (mine != null)
+        {
+            view.RiepilogoMia = mine.Finita
+            ? $"La tua {mine.Car.Nome}: {mine.Posizione}° posto"
+            : $"La tua {mine.Car.Nome}: {mine.Esito}";
 
-private void SmartListOnError(SmartError smartError)
-{
-_errorMessage?.Show(smartError.UserMessage);
-}
+            view.RiepilogoMia += mine.GiroNitro.HasValue
+            ? $" · nitro usato al giro {mine.GiroNitro}"
+            : " · nitro non usato";
+        }
+
+        return view;
+    }
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _errorMessage?.Show(smartError.UserMessage);
+    }
 }

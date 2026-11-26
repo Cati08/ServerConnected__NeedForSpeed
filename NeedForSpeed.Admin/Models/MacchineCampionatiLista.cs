@@ -13,6 +13,7 @@ public partial class MacchineCampionatiLista
 {
     public Guid Id { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomeCampionato { get; set; }
@@ -23,17 +24,7 @@ public partial class MacchineCampionatiLista
 
     [StringLength(32)]
     [Unicode(false)]
-    public string Tipo { get; set; }
-
-    public double Velocita { get; set; }
-
-    public double ConsumoCarburante { get; set; }
-
-    public int ModalitaNitro { get; set; }
-
-    public double VelocitaNitro { get; set; }
-
-    public double ConsumoNitro { get; set; }
+    public string NomePista { get; set; }
 
     [Column(TypeName = "date")]
     public DateTime DataInizio { get; set; }

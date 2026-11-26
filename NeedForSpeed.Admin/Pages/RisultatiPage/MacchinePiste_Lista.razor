@@ -17,7 +17,7 @@
                PageSize="50"
                AllowExport="true"
                OnError="SmartListOnError"
-               DefaultOrder=@(nameof(MacchinePisteLista.NomePista) + " ASC")
+               DefaultOrder=@(nameof(MacchinePisteLista.DataInizio).ToString() + " ASC, " + nameof(MacchinePisteLista.NomeCampionato) + " ASC")
                SearchOnLoad="true"
                UseSession="false"
                UrlDetailPage="macchinepiste"

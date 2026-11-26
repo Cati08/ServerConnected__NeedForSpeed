@@ -5,13 +5,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
 {
-    // ------------------------------------------------------------------
-    //  LISTA PISTE (selezione) - SmartList<Piste>
-    //  ATTENZIONE: nomi delle proprietà ipotizzati (Id, Nome, Lunghezza, TipoTerreno).
-    //  Se l'entità si chiama diversamente (es. PisteLista) o le colonne sono diverse,
-    //  adattare questa classe e la query in Simulazione.razor (metodo Avvia).
-    //  <see cref="Piste"/>
-    // ------------------------------------------------------------------
+    
     public class PisteUsersListaMetaData
     {
         [Key]
@@ -31,24 +25,28 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         public string TipoTerreno { get; set; }
     }
 
-    // ------------------------------------------------------------------
-    //  LISTA CAMPIONATI (selezione in modalità campionato) - SmartList<Campionati>
-    //  Le colonne "N. piste" e "Lunghezza totale" sono custom (calcolate in Simulazione.razor)
-    //  <see cref="Campionati"/>
-    // ------------------------------------------------------------------
     public class CampionatiUsersListaMetaData
     {
         [Key]
         [Display(AutoGenerateField = false, AutoGenerateFilter = false)]
         public Guid Id { get; set; }
 
-        [Display(Name = "Campionato", Order = 2)]
-        [Filter(Name = "Campionato", Order = 2, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "Campionato", Order = 1)]
+        [Filter(Name = "Campionato", Order = 1, FilterCondition = FilterConditions.Contains)]
         public string Nome { get; set; }
+
+        [Display(Name = "Data Inizio", AutoGenerateFilter = false, Order = 2)]
+        [DisplayField(Format = "dd/MM/yyyy")]
+        public DateTime DataInizio { get; set; }
+
+        [Display(Name = "Data Fine", AutoGenerateFilter = false, Order = 3)]
+        [DisplayField(Format = "dd/MM/yyyy")]
+        public DateTime? DataFine { get; set; }
+
     }
 
     // ------------------------------------------------------------------
-    //  RIGHE DEI RISULTATI (DTO usati come TEntity di SmartGrid)
+    //  RIGHE DEI RISULTATI
     // ------------------------------------------------------------------
     public class RisultatoGaraRow
     {
@@ -158,3 +156,11 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         public string TempoTotale { get; set; }
     }
 }
+
+/*
+ la ricerca dei campionati in base alla data funziona perfettamente però non mi salva nessun record nel database (solo nei campionati).
+ quando inserisco delle macchine in un campionato e avvio la simulazione le macchine devono essere salvate in MacchineCampionati.
+ le piste vanno salvate in CampionatiPiste, e le gare del campionato devono venir salvate in MacchinePiste con la data di partecipazione uguale alla data non dell'inizio del campionato ma della singola pista
+ 
+ 
+ */

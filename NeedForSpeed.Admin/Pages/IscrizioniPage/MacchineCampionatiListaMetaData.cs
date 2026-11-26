@@ -24,29 +24,15 @@ namespace NeedForSpeed.Admin.Pages.IscrizioniPage
         [DropDownList(typeof(Campionati), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
         public string NomeCampionato { get; set; }
 
-        [Display(Name = "Macchina", Order = 3)]
-        [Filter(Name = "Macchina", Order = 3, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "Pista", Order = 3)]
+        [Filter(Name = "Pista", Order = 3, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(typeof(Piste), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        public string NomePista { get; set; }
+
+        [Display(Name = "Macchina", Order = 4)]
+        [Filter(Name = "Macchina", Order = 4, FilterCondition = FilterConditions.Contains)]
         [DropDownList(typeof(Macchine), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
-
         public string NomeMacchina { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public string Tipo { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public int Velocita { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public decimal ConsumoCarburante { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public string ModalitaNitro { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public int VelocitaNitro { get; set; }
-
-        [Display(AutoGenerateFilter = false, AutoGenerateField = false)]
-        public decimal ConsumoNitro { get; set; }
 
         [Display(Name = "Data inizio", Order = 10)]
         [DisplayField(Format = "dd/MM/yyyy")]

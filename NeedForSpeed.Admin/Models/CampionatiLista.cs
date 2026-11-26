@@ -13,7 +13,8 @@ public partial class CampionatiLista
 {
     public Guid Id { get; set; }
 
-    [StringLength(30)]
+    [Required]
+    [StringLength(32)]
     [Unicode(false)]
     public string Nome { get; set; }
 
@@ -21,4 +22,12 @@ public partial class CampionatiLista
 
     [Column(TypeName = "date")]
     public DateTime DataInizio { get; set; }
+
+    [Required]
+    [StringLength(75)]
+    [Unicode(false)]
+    public string CampionatoData { get; set; }
+
+    [Column(TypeName = "date")]
+    public DateTime? DataFine { get; set; }
 }
