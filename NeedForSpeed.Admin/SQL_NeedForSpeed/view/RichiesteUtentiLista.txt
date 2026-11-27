@@ -1,4 +1,4 @@
 
-CREATE VIEW RichiestaUtentiLista AS 
+CREATE VIEW RichiesteUtentiLista AS 
     SELECT Id, IdUtente, IdMacchina, IdCampionato 
  FROM RichiesteUtenti
