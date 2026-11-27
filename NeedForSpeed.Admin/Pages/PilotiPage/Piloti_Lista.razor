@@ -2,6 +2,15 @@
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+@using NeedForSpeed.Admin.Partials
+@using NeedForSpeed.Admin.Classes
+@using System.IO
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<Piloti_Lista> _logger
+@inject IJSRuntime _jsRuntime
+@inject Blazorise.INotificationService _notificationService
 
 @* Error message *@
 <div class="mt-3">
@@ -15,7 +24,7 @@
                MetaData="typeof(PilotiListaMetaData)"
                Top="100"
                PageSize="50"
-               AllowExport="true"
+               AllowExport="false"
                OnError="SmartListOnError"
                DefaultOrder=@(nameof(PilotiLista.Cognome) + " ASC")
                SearchOnLoad="true"
@@ -23,15 +32,403 @@
                UrlDetailPage="piloti"
                EditColumn="true"
                IconEditTooltip="Modifica"
-               NewButton="true" />
+               NewButton="true"
+               CustomColumns='new CustomColumn<PilotiLista>[] { new ("", _showMoreInfoColumn, 10) }'
+               ExtensionRow="new ExtensionRow<PilotiLista>(_infoRow)">
+        @* Visualizzazione del tasto esporta con logiche custom *@
+        <ActionBar>
+            <button @onclick="(() => _smartModalExport.Open())"
+                    type="button"
+                    class="btn btn-120 btn-success mr-3"
+                    disabled="@_exporting">
+                <i class="fas fa-file-export fa-lg mr-2"></i>
+                Esporta
+            </button>
+        </ActionBar>
+    </SmartList>
 </div>
+
+@* Modal per l'esportazione dei dati *@
+<SmartModal @ref="_smartModalExport" ModalTitle="Esporta dati" ModalSize="Blazorise.ModalSize.Small">
+    <ModalBodyRF>
+        <div>
+            Esportazione di tutti i piloti con l'esperienza totale e l'esperienza specifica su ogni pista (Excel o CSV)
+        </div>
+    </ModalBodyRF>
+    <ModalFooterRF>
+        <button @onclick='(() => _smartModalExport.Close())' type="button" class="btn btn-100 btn-secondary">
+            Annulla
+        </button>
+        <button @onclick="DownloadCsv" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-csv fa-lg mr-2"></i>
+            Esporta CSV
+        </button>
+        <button @onclick="DownloadExcel" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-excel fa-lg mr-2"></i>
+            Esporta Excel
+        </button>
+    </ModalFooterRF>
+</SmartModal>
 
 @code
 {
     private MessageErrorPanel? _errorMessage;
 
+    // Esperienza di un pilota su una pista (solo le piste con una riga in PilotiPiste)
+    private record EsperienzaPista(string Pista, int Esperienza);
+
+    #region Esporta Excel
+
+    private SmartModal _smartModalExport;
+    private bool _exporting;
+
+    // Carica da DB tutti i piloti con l'esperienza specifica per pista (un DbContext dedicato)
+    private async Task<List<(Piloti Pilota, List<EsperienzaPista> Piste)>> GetPilotiExcel()
+    {
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            var piloti = await db.Set<Piloti>()
+                .AsNoTracking()
+                .OrderBy(x => x.Cognome)
+                .ThenBy(x => x.Nome)
+                .ToListAsync();
+
+            var righe = await db.Set<PilotiPiste>()
+                .AsNoTracking()
+                .Join(db.Set<Piste>(), pp => pp.IdPista, p => p.Id,
+                      (pp, p) => new { pp.IdPilota, Pista = p.Nome, pp.Esperienza })
+                .ToListAsync();
+
+            var perPilota = righe
+                .GroupBy(r => r.IdPilota)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(r => r.Esperienza)
+                          .ThenBy(r => r.Pista)
+                          .Select(r => new EsperienzaPista(r.Pista, r.Esperienza))
+                          .ToList());
+
+            return piloti
+                .Select(p => (p, perPilota.TryGetValue(p.Id, out var l) ? l : new List<EsperienzaPista>()))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento dei piloti per l'export Excel");
+            _errorMessage?.Show("Errore nel caricamento dei dati per l'esportazione");
+            return null;
+        }
+    }
+
+    private async Task DownloadExcel()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del documento excel in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var piloti = await GetPilotiExcel();
+
+            if (piloti == null)
+                return;
+
+            using (MemoryStream mem = new())
+            {
+                using (var xls = new ExcelCreator())
+                {
+                    xls.Create(mem);
+                    xls.StyleExcel();
+
+                    xls.AddSheet("Piloti");
+
+                    xls.AddHeaderFromList(new()
+                    {
+                        "Nome",
+                        "Cognome",
+                        "Esperienza totale",
+                        "Elemento",
+                        "Pista",
+                        "Esperienza pista"
+                    });
+
+                    foreach (var (pilota, piste) in piloti)
+                    {
+                        // PILOTA: riga di riepilogo evidenziata
+                        xls.NewRow();
+                        xls.AddCell(pilota.Nome ?? string.Empty, 2);
+                        xls.AddCell(pilota.Cognome ?? string.Empty, 2);
+                        xls.AddCell(pilota.Esperienza.ToString(), 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddRow();
+
+                        // Esperienza specifica per pista (solo le piste che il pilota ha corso)
+                        foreach (var p in piste)
+                        {
+                            xls.NewRow();
+                            xls.AddCell(pilota.Nome ?? string.Empty);
+                            xls.AddCell(pilota.Cognome ?? string.Empty);
+                            xls.AddCell(pilota.Esperienza.ToString());
+                            xls.AddCell("Pista");
+                            xls.AddCell(p.Pista ?? string.Empty);
+                            xls.AddCell(p.Esperienza.ToString());
+                            xls.AddRow();
+                        }
+                    }
+
+                    xls.AddTable(tableName: "PilotiTable", tableStyle: "None");
+                    xls.ApplyAutoWidth();
+                }
+
+                string fileName = $"Export_Piloti_{DateTime.Now:yyyy-MM-dd HH:mm}.xlsx";
+
+                mem.Position = 0;
+                await _jsRuntime.InvokeVoidAsync(
+                    "sdb.downloadFile",
+                    fileName,
+                    Convert.ToBase64String(mem.ToArray()));
+            }
+
+            await _notificationService.Success(
+                "Documento excel pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export Excel dei piloti");
+            _errorMessage?.Show("Errore durante la creazione del documento excel");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    // Esportazione CSV (separatore ";" e UTF-8 con BOM: si apre correttamente in Excel italiano)
+    private async Task DownloadCsv()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del file CSV in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var piloti = await GetPilotiExcel();
+
+            if (piloti == null)
+                return;
+
+            const string sep = ";";
+
+            static string Csv(string? value)
+            {
+                value ??= string.Empty;
+
+                // Protezione da formule (CSV injection) quando il file viene aperto in Excel
+                if (value.Length > 0 && "=+-@".Contains(value[0]) && !decimal.TryParse(value, out _))
+                    value = "'" + value;
+
+                return value.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0
+                    ? "\"" + value.Replace("\"", "\"\"") + "\""
+                    : value;
+            }
+
+            var sb = new System.Text.StringBuilder();
+
+            sb.AppendLine(string.Join(sep, new[]
+            {
+                "Nome", "Cognome", "Esperienza totale", "Elemento", "Pista", "Esperienza pista"
+            }));
+
+            foreach (var (pilota, piste) in piloti)
+            {
+                string[] testa =
+                {
+                    Csv(pilota.Nome),
+                    Csv(pilota.Cognome),
+                    pilota.Esperienza.ToString()
+                };
+
+                // Pilota senza esperienza specifica: lo esporto comunque con una riga
+                if (piste.Count == 0)
+                {
+                    sb.AppendLine(string.Join(sep, testa.Concat(new[] { "", "", "" })));
+                    continue;
+                }
+
+                foreach (var p in piste)
+                {
+                    sb.AppendLine(string.Join(sep, testa.Concat(new[]
+                    {
+                        "Pista",
+                        Csv(p.Pista),
+                        p.Esperienza.ToString()
+                    })));
+                }
+            }
+
+            // UTF-8 con BOM, altrimenti Excel rovina le lettere accentate
+            var bytes = new System.Text.UTF8Encoding(true).GetPreamble()
+                .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
+                .ToArray();
+
+            string fileName = $"Export_Piloti_{DateTime.Now:yyyy-MM-dd HH:mm}.csv";
+
+            await _jsRuntime.InvokeVoidAsync(
+                "sdb.downloadFile",
+                fileName,
+                Convert.ToBase64String(bytes));
+
+            await _notificationService.Success(
+                "File CSV pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export CSV dei piloti");
+            _errorMessage?.Show("Errore durante la creazione del file CSV");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    #endregion Esporta Excel
+
     private void SmartListOnError(SmartError smartError)
     {
         _ = smartError;
     }
+
+    #region Esperienza per pista (riga espandibile)
+
+    // Piloti con la riga aperta e relativa esperienza per pista (tenuti qui per non toccare il modello PilotiLista)
+    private readonly HashSet<Guid> _aperti = new();
+    private readonly Dictionary<Guid, List<EsperienzaPista>> _esperienzaList = new();
+
+    // Unica colonna con la freccia per aprire/chiudere la riga (esperienza per pista)
+    private RenderFragment<PilotiLista> _showMoreInfoColumn => (context) => (__builder) =>
+    {
+        if (_aperti.Contains(context.Id))
+        {
+            <button @onclick=@((e) => { _aperti.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi esperienza per pista"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { _aperti.Add(context.Id); await LoadDettaglioAsync(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra esperienza per pista"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // Riga espansa con l'esperienza specifica del pilota su ogni pista che ha corso
+    private RenderFragment<PilotiLista> _infoRow => (context) => (__builder) =>
+    {
+        @if (_aperti.Contains(context.Id))
+        {
+            //Senza questo guard dava eccezione per lista nulla (caricamento async)
+            @if (!_esperienzaList.ContainsKey(context.Id))
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto pb-2" style="background-color: #e9ecef">
+                            <div class="row">
+                                <div class="col-12 col-lg-6">
+                                    <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Esperienza per pista</h4>
+
+                                    @if (_esperienzaList[context.Id].Count == 0)
+                                    {
+                                        <div class="text-muted mb-3">Nessuna esperienza specifica su nessuna pista.</div>
+                                    }
+                                    else
+                                    {
+                                        <table class="table table-sm mb-3">
+                                            <thead>
+                                                <tr>
+                                                    <th>Pista</th>
+                                                    <th>Esperienza Specifica</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var p in _esperienzaList[context.Id])
+                                                {
+                                                    <tr>
+                                                        <td>@p.Pista</td>
+                                                        <td>@p.Esperienza</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Caricamento asincrono dell'esperienza per pista (una sola volta per riga). Un DbContext per chiamata:
+    // più righe possono essere aperte in rapida successione e un DbContext non ammette query parallele.
+    private async Task LoadDettaglioAsync(Guid idPilota)
+    {
+        if (_esperienzaList.ContainsKey(idPilota))
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            var righe = await db.Set<PilotiPiste>()
+                .AsNoTracking()
+                .Where(pp => pp.IdPilota == idPilota)
+                .Join(db.Set<Piste>(), pp => pp.IdPista, p => p.Id,
+                      (pp, p) => new { Pista = p.Nome, pp.Esperienza })
+                .ToListAsync();
+
+            _esperienzaList[idPilota] = righe
+                .OrderByDescending(r => r.Esperienza)
+                .ThenBy(r => r.Pista)
+                .Select(r => new EsperienzaPista(r.Pista, r.Esperienza))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento dell'esperienza per pista del pilota {PilotaId}", idPilota);
+            _errorMessage?.Show("Errore nel caricamento dell'esperienza per pista");
+            _aperti.Remove(idPilota);
+        }
+    }
+
+    #endregion Esperienza per pista (riga espandibile)
 }

@@ -27,7 +27,7 @@ namespace NeedForSpeed.Admin.Pages.PilotiPage
         [Filter(Name = "Cognome", Order = 3, FilterCondition = FilterConditions.Contains)]
         public string Cognome { get; set; }
 
-        [Display(Name = "Esperienza", AutoGenerateFilter =false, Order = 4)]
+        [Display(Name = "Esperienza Totale", AutoGenerateFilter =false, Order = 4)]
         public int Esperienza{ get; set; }
     }
 

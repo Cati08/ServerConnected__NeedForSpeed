@@ -33,7 +33,8 @@ namespace NeedForSpeed.Admin.Pages.PistePage
         [KeyValuePair("Sterrato", "Sterrato")]
         public string TipoTerreno { get; set; }
 
-        [Display(Name = "Lunghezza (Km)",AutoGenerateFilter = false, Order = 4)]
+        [Display(Name = "Lunghezza (Km)",AutoGenerateFilter = true, Order = 4)]
+        [Filter(Name = "Lunghezza (m)", Order = 2, DontApplyFilterOnQuery = true)] //IMPORTANTE PER LA LOGICA DEL FILTRO CUSTOM
         public int Lunghezza { get; set; }
     }
 

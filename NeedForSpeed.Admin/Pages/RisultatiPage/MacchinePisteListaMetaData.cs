@@ -36,13 +36,19 @@ namespace NeedForSpeed.Admin.Pages.RisultatiPage
 
         [Display(Name = "Tipo", Order = 5)]
         [Filter(Name = "Tipo", Order = 5, FilterCondition = FilterConditions.Contains)]
-        [DropDownList(typeof(Macchine), "Tipo", null, new[] { "Tipo" }, AllowNullValue = true)]
+        [DropDownList(AllowNullValue = true)]
+        [KeyValuePair("Supercar", "Supercar")]
+        [KeyValuePair("Sportiva", "Sportiva")]
+        [KeyValuePair("Rally", "Rally")]
+        [KeyValuePair("Hypercar", "Hypercar")]
+        [KeyValuePair("Casual", "Casual")]
         public string Tipo { get; set; }
 
         [Display(Name = "Secondi totali", AutoGenerateFilter = false, Order = 6)]
         public int SecondiTot { get; set; }
 
         [Display(Name = "Finita", Order = 10)]
+        [DropDownList()]
         [Icon(Id = 0, CssClass = ConfigStatic.CssIcon_Spunta)]
         [Icon(Id = 1, CssClass = ConfigStatic.CssIcon_Croce)]
         [ReplaceValue("True", 0)]

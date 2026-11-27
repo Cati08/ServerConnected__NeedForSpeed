@@ -21,7 +21,8 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         double ConsumoGomme,
         int ModalitaNitro,
         double VelocitaNitro,
-        double ConsumoNitro);
+        double ConsumoNitro,
+        Guid? IdPilota = null);   // pilota che guida la macchina (null = nessun bonus/esperienza)
 
     /// <summary>Dati di una pista (copiati dalla tabella Piste).</summary>
     public record TrackSpec(Guid Id, string Nome, int Lunghezza, string Terreno);
@@ -66,6 +67,58 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         public double TempoTotale { get; set; }
     }
 
+    /// <summary>
+    /// Esperienza dei piloti usata (e aggiornata) durante la simulazione. Non dipende dal database:
+    /// la pagina la riempie con Piloti.Esperienza / PilotiPiste.Esperienza e poi salva i guadagni.
+    /// </summary>
+    public class ExperienceBook
+    {
+        // ---- parametri di bilanciamento ----
+        public const double BonusMaxGenerale = 0.05;   // massimo +5% velocità, ovunque
+        public const double BonusMaxPista = 0.15;      // massimo +15% velocità, solo su quella pista
+        public const double MezzaSaturazioneGenerale = 1000;  // esperienza a cui si ottiene metà del bonus massimo
+        public const double MezzaSaturazionePista = 300;
+        public const int PuntiPartecipazione = 1;      // esperienza minima anche per chi si ritira / non fa punti
+
+        // valori correnti (partono dal DB e crescono dopo ogni gara)
+        public Dictionary<Guid, int> Totale { get; } = new();
+        public Dictionary<(Guid Pilota, Guid Pista), int> Pista { get; } = new();
+
+        // solo i guadagni di questa simulazione (servono per salvare sul DB)
+        public Dictionary<Guid, int> GuadagnoTotale { get; } = new();
+        public Dictionary<(Guid Pilota, Guid Pista), int> GuadagnoPista { get; } = new();
+
+        // Curva a saturazione: cresce veloce all'inizio e poi rallenta, non supera mai il massimo.
+        private static double Curva(double xp, double max, double meta) => xp <= 0 ? 0 : max * xp / (xp + meta);
+
+        public (double Generale, double Pista) Bonus(Guid? idPilota, Guid idPista)
+        {
+            if (!idPilota.HasValue) return (0, 0);
+            Totale.TryGetValue(idPilota.Value, out int tot);
+            Pista.TryGetValue((idPilota.Value, idPista), out int sp);
+            return (Curva(tot, BonusMaxGenerale, MezzaSaturazioneGenerale),
+                    Curva(sp, BonusMaxPista, MezzaSaturazionePista));
+        }
+
+        /// <summary>Dopo una gara: i punti fatti diventano esperienza totale E esperienza specifica della pista.</summary>
+        public void Registra(RaceOutcome race)
+        {
+            foreach (var r in race.Classifica)
+            {
+                if (!r.Car.IdPilota.HasValue) continue;
+                var pil = r.Car.IdPilota.Value;
+                int gain = r.Punti + PuntiPartecipazione;
+
+                Totale[pil] = (Totale.TryGetValue(pil, out int t) ? t : 0) + gain;
+                GuadagnoTotale[pil] = (GuadagnoTotale.TryGetValue(pil, out int gt) ? gt : 0) + gain;
+
+                var key = (pil, race.Track.Id);
+                Pista[key] = (Pista.TryGetValue(key, out int p) ? p : 0) + gain;
+                GuadagnoPista[key] = (GuadagnoPista.TryGetValue(key, out int gp) ? gp : 0) + gain;
+            }
+        }
+    }
+
     public class RaceEngine
     {
         // Punti stile F1, solo a chi taglia il traguardo
@@ -85,9 +138,10 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         // ----------------------------------------------------------------
 
         /// <summary>Una gara: ogni macchina corre da sola sulla pista (come nel progetto console), poi si fa la classifica.</summary>
-        public RaceOutcome SimulateRace(TrackSpec track, IEnumerable<CarSpec> cars)
+        public RaceOutcome SimulateRace(TrackSpec track, IEnumerable<CarSpec> cars, ExperienceBook? xp = null)
         {
-            var results = cars.Select(c => RunCar(track, c)).ToList();
+            // tutte le macchine corrono con l'esperienza che i piloti avevano PRIMA di questa gara
+            var results = cars.Select(c => RunCar(track, c, xp)).ToList();
 
             // Prima chi ha finito (tempo crescente, a parità chi ha più distanza),
             // poi chi si è ritirato (distanza decrescente)
@@ -104,14 +158,19 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
                 ordered[i].Punti = ordered[i].Finita && i < PuntiPerPosizione.Length ? PuntiPerPosizione[i] : 0;
             }
 
-            return new RaceOutcome { Track = track, Classifica = ordered };
+            var outcome = new RaceOutcome { Track = track, Classifica = ordered };
+
+            // dopo la corsa l'esperienza sale: vale già per le gare successive del campionato
+            xp?.Registra(outcome);
+
+            return outcome;
         }
 
         /// <summary>Campionato = serie di gare sulle piste indicate, con le macchine "nuove" ad ogni gara.</summary>
-        public List<RaceOutcome> SimulateChampionship(IEnumerable<TrackSpec> tracks, IEnumerable<CarSpec> cars)
+        public List<RaceOutcome> SimulateChampionship(IEnumerable<TrackSpec> tracks, IEnumerable<CarSpec> cars, ExperienceBook? xp = null)
         {
             var carList = cars.ToList();
-            return tracks.Select(t => SimulateRace(t, carList)).ToList();
+            return tracks.Select(t => SimulateRace(t, carList, xp)).ToList();
         }
 
         public static List<ChampionshipStanding> ComputeStandings(IEnumerable<RaceOutcome> races)
@@ -174,7 +233,7 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         // ----------------------------------------------------------------
         //  RaceTrack.TryFinishTrack
         // ----------------------------------------------------------------
-        private CarRaceResult RunCar(TrackSpec track, CarSpec spec)
+        private CarRaceResult RunCar(TrackSpec track, CarSpec spec, ExperienceBook? xp)
         {
             var car = new CarSim
             {
@@ -184,6 +243,15 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
                 Fuel = spec.CarburanteMax,
                 Tire = spec.SaluteMaxGomme > 0 ? spec.SaluteMaxGomme : 100
             };
+
+            // Esperienza del pilota: aumenta la velocità (più sulla pista specifica che in generale)
+            var (bonusGen, bonusPista) = xp?.Bonus(spec.IdPilota, track.Id) ?? (0, 0);
+            if (bonusGen + bonusPista > 0)
+            {
+                car.Speed *= 1 + bonusGen + bonusPista;
+                car.Notes.Add($"Esperienza pilota: velocità +{(bonusGen + bonusPista) * 100:0.0}% " +
+                              $"(pista +{bonusPista * 100:0.0}%, generale +{bonusGen * 100:0.0}%)");
+            }
 
             var giri = new List<LapLog>();
             int giro = 0;
@@ -272,20 +340,31 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
             if (!c.CanDrive) return;
 
             double drain = c.Spec.ConsumoCarburante;
+            // km che mancano al traguardo (> 0: il ciclo di RunCar esce appena Distance >= Lunghezza)
+            double mancanti = track.Lunghezza - c.Distance;
 
             if (c.Fuel >= drain)
             {
+                // Se nel giro si arriva al traguardo prima di aver percorso tutti i km del giro,
+                // il tempo è proporzionale (es. mancano 25 km a 50 km/giro -> 5 secondi invece di 10)
+                double fraz = mancanti < c.Speed ? mancanti / c.Speed : 1;
+
                 c.Distance += c.Speed;
                 c.Fuel -= drain;
-                c.Time += 10;
+                c.Time += 10 * fraz;
                 c.Tire -= c.Spec.ConsumoGomme;
             }
             else if (c.Fuel > 0)
             {
                 // Carburante insufficiente per un giro intero: percorre solo la frazione
                 double frac = c.Fuel / drain;
-                c.Distance += c.Speed * frac;
-                c.Time += frac * 10;
+                double percorso = c.Speed * frac;
+
+                // anche qui, se il traguardo arriva prima, il tempo si ferma lì
+                double fracTempo = mancanti < percorso ? mancanti / c.Speed : frac;
+
+                c.Distance += percorso;
+                c.Time += fracTempo * 10;
                 c.Tire -= c.Spec.ConsumoGomme * frac;
                 c.Fuel = 0;
             }

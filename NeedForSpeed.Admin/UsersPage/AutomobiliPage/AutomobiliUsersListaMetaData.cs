@@ -81,14 +81,6 @@ namespace NeedForSpeed.Admin.UsersPage.AutomobiliPage
         [DropDownList(typeof(Piloti), "Id", null, new[] { "Nome", " ", "Cognome" }, AllowNullValue = false, OrderByCondition = "Nome ASC")]
         public Guid IdPilota { get; set; }
 
-        [Display(Name = "Nome colore", Order = 4)]
-        [ReadOnly(true)]
-        public string ColorName { get; set; }
-
-        [Display(Name = "Valore colore", Order = 5)]
-        [ReadOnly(true)]
-        public string ColorValue { get; set; }
-
         [Display(Name = "Velocità", Order = 6)]
         [ReadOnly(true)]
         public double Velocita { get; set; }

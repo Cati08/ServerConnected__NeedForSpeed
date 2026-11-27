@@ -113,7 +113,17 @@ else
                EditColumn="true"
                IconEditCss="fas fa-eye fa-lg"
                IconEditTooltip="Visualizza"
-               NewButton="false" />
+               NewButton="false">
+        <ActionBar>
+            <div class="form-group">
+                <button type="button" class="btn btn-outline-primary"
+                        disabled="@_loadingCars" @onclick="ToggleAllCars">
+                    <i class="fas @(TutteSelezionate ? "fa-square" : "fa-check-square") mr-1"></i>
+                    @(TutteSelezionate ? "Deseleziona tutte" : "Seleziona tutte")
+                </button>
+            </div>
+        </ActionBar>
+    </SmartList>
 </div>
 
 <div class="mb-4">
@@ -121,7 +131,6 @@ else
         <i class="fas fa-flag-checkered mr-1"></i> @(_campionato ? "Avvia campionato" : "Avvia gara")
     </button>
 </div>
-
 @* ---------------- RISULTATI ---------------- *@
 @if (_ran)
 {
@@ -246,6 +255,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         await CaricaDatiCampionati();
+        await CaricaIdMacchine();
     }
 
     // ---------------- dati dei campionati ----------------
@@ -427,6 +437,57 @@ else
             if (_myCar == id) _myCar = null;
         }
     }
+    // Tutte le macchine presenti nel DB (per "Seleziona tutte")
+    private List<Guid> _allCarIds = new();
+    private bool _loadingCars;
+
+    private bool TutteSelezionate => _allCarIds.Count > 0 && _allCarIds.All(_selCars.Contains);
+
+    
+
+    private async Task CaricaIdMacchine()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+
+        _allCarIds = await db.Set<Macchine>()
+            .AsNoTracking()
+            .Select(x => x.Id)
+            .ToListAsync();
+    }
+
+    // Se sono già tutte selezionate le toglie, altrimenti le seleziona tutte
+    private async Task ToggleAllCars()
+    {
+        try
+        {
+            _loadingCars = true;
+
+            // rileggo gli Id per includere eventuali macchine create nel frattempo
+            await CaricaIdMacchine();
+
+            if (TutteSelezionate)
+            {
+                _selCars.Clear();
+                _myCar = null;
+            }
+            else
+            {
+                foreach (var id in _allCarIds)
+                    _selCars.Add(id);
+            }
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore durante la selezione delle macchine.";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+        }
+        finally
+        {
+            _loadingCars = false;
+        }
+    }
+
 
     // ---------------- avvio ----------------
     private async Task Avvia()
@@ -466,7 +527,8 @@ else
             x.Id, x.Nome, x.Tipo,
             x.Velocita, x.CarburanteMax, x.ConsumoCarburante,
             x.SaluteMaxGomme, x.ConsumoGomme,
-            x.ModalitaNitro, x.VelocitaNitro, x.ConsumoNitro))
+            x.ModalitaNitro, x.VelocitaNitro, x.ConsumoNitro,
+            x.IdPilota))   // ASSUNZIONE: Macchine.IdPilota (Guid?) = pilota che guida la macchina
             .ToListAsync();
 
             List<TrackSpec> tracks;
@@ -509,9 +571,12 @@ else
                 tracks = trackIds.Select(id => trackData.First(t => t.Id == id)).ToList();
             }
 
+            // ---- esperienza dei piloti (totale + specifica per pista) letta dal DB ----
+            var xp = await CaricaEsperienza(db, cars, tracks);
+
             // ---- simulazione ----
             var engine = new RaceEngine();
-            var races = engine.SimulateChampionship(tracks, cars);
+            var races = engine.SimulateChampionship(tracks, cars, xp);
 
             _ranCampionato = _campionato;
             _gare = races.Select(BuildGaraView).ToList();
@@ -534,11 +599,13 @@ else
             try
             {
                 var (nuoveIscrizioni, risultati) = await SalvaRisultati(
-                races, _campionato ? _selCampionato : null, tappeCamp, _dataEsecuzione);
+                races, _campionato ? _selCampionato : null, tappeCamp, _dataEsecuzione, xp);
 
                 _esitoSalvataggio = _campionato
                 ? $"Risultati salvati nel database: {risultati} risultati (MacchinePiste), {nuoveIscrizioni} nuove iscrizioni di macchine al campionato (MacchineCampionati)."
                 : $"Risultati salvati nel database: {risultati} risultati (MacchinePiste).";
+                if (xp.GuadagnoTotale.Count > 0)
+                    _esitoSalvataggio += $" Esperienza aggiornata per {xp.GuadagnoTotale.Count} piloti (Piloti, PilotiPiste).";
             }
             catch (Exception exSalva)
             {
@@ -565,8 +632,33 @@ else
     //    con IdCampionato e DataInizio della tappa (CampionatiPiste): le FK FK_MacchinePiste_Tappa e
     //    FK_MacchinePiste_Iscrizione richiedono che la DataInizio coincida in tutte e tre le tabelle.
     //  - Gara singola: un record in MacchinePiste per ogni macchina, con IdCampionato = null e DataInizio = data della simulazione.
+    // Carica l'esperienza attuale dei piloti delle macchine in gara.
+    private static async Task<ExperienceBook> CaricaEsperienza(MainDbContext db, List<CarSpec> cars, List<TrackSpec> tracks)
+    {
+        var xp = new ExperienceBook();
+
+        var pilotIds = cars.Where(c => c.IdPilota.HasValue).Select(c => c.IdPilota!.Value).Distinct().ToList();
+        if (pilotIds.Count == 0) return xp;
+
+        var trackIds = tracks.Select(t => t.Id).Distinct().ToList();
+
+        var totali = await db.Set<Piloti>().AsNoTracking()
+            .Where(p => pilotIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.Esperienza })
+            .ToListAsync();
+        foreach (var p in totali) xp.Totale[p.Id] = p.Esperienza;
+
+        var specifiche = await db.Set<PilotiPiste>().AsNoTracking()
+            .Where(pp => pilotIds.Contains(pp.IdPilota) && trackIds.Contains(pp.IdPista))
+            .Select(pp => new { pp.IdPilota, pp.IdPista, pp.Esperienza })
+            .ToListAsync();
+        foreach (var pp in specifiche) xp.Pista[(pp.IdPilota, pp.IdPista)] = pp.Esperienza;
+
+        return xp;
+    }
+
     private async Task<(int NuoveIscrizioni, int Risultati)> SalvaRisultati(
-    List<RaceOutcome> races, Guid? idCampionato, List<TappaRow>? tappe, DateTime dataSimulazione)
+    List<RaceOutcome> races, Guid? idCampionato, List<TappaRow>? tappe, DateTime dataSimulazione, ExperienceBook xp)
     {
         await using var db = await _dbFactory.CreateDbContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -646,6 +738,38 @@ else
                     posizioneFinale = (short)r.Posizione      // posizione in classifica di quella gara
                 });
                 risultati++;
+            }
+        }
+
+        // ---- esperienza dei piloti: stessa transazione dei risultati ----
+        // Si somma il GUADAGNO al valore attuale del DB (non si scrive il valore assoluto calcolato in memoria),
+        // così due simulazioni contemporanee non si sovrascrivono.
+        if (xp.GuadagnoTotale.Count > 0)
+        {
+            var pilotIds = xp.GuadagnoTotale.Keys.ToList();
+
+            var piloti = await db.Set<Piloti>().Where(p => pilotIds.Contains(p.Id)).ToListAsync();
+            foreach (var pil in piloti)
+                pil.Esperienza += xp.GuadagnoTotale[pil.Id];
+
+            var pisteIds = xp.GuadagnoPista.Keys.Select(k => k.Pista).Distinct().ToList();
+            var righe = await db.Set<PilotiPiste>()
+                .Where(pp => pilotIds.Contains(pp.IdPilota) && pisteIds.Contains(pp.IdPista))
+                .ToListAsync();
+            var perChiave = righe.ToDictionary(pp => (pp.IdPilota, pp.IdPista));
+
+            foreach (var (key, gain) in xp.GuadagnoPista)
+            {
+                if (perChiave.TryGetValue(key, out var esistente))
+                    esistente.Esperienza += gain;
+                else
+                    db.Set<PilotiPiste>().Add(new PilotiPiste
+                    {
+                        Id = Guid.NewGuid(),
+                        IdPilota = key.Pilota,
+                        IdPista = key.Pista,
+                        Esperienza = gain
+                    });
             }
         }
 

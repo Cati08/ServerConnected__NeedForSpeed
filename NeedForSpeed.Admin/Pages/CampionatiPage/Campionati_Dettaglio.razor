@@ -377,13 +377,11 @@ else
         {
             var args = e.Parameters?.OfType<ModalAddRelationEventArgs>().FirstOrDefault();
 
-            // La pista appena aggiunta parte SEMPRE dalla data inizio del campionato
-            // (la libreria può aver già messo una data sua, ad esempio quella di oggi)
+            // La pista appena aggiunta prende la data della pista precedente + 1 giorno
+            // (la prima parte dalla data inizio del campionato). La libreria può aver già messo una data sua,
+            // ad esempio quella di oggi: AllineaDatePiste la sostituisce.
             if (args?.ItemAdded is CampionatiPiste cp && _item != null)
-            {
-                cp.DataInizio = _item.DataInizio.Date;
-                _dateImpostate[cp] = cp.DataInizio;
-            }
+                _dateImpostate.Remove(cp);
 
             AllineaDatePiste(includiPisteSalvate: false);
         }
@@ -440,38 +438,70 @@ else
         return null;
     }
 
-    // Data che il programma ha dato a ogni pista nuova (data inizio del campionato).
+    // Data che il programma ha dato a ogni pista nuova.
     // Serve a capire se l'utente l'ha poi cambiata a mano dal modal (in quel caso non la tocco più).
     private readonly Dictionary<CampionatiPiste, DateTime> _dateImpostate = new(ReferenceEqualityComparer.Instance);
 
-    // Le piste nuove partono dalla DataInizio del campionato e la seguono se questa cambia,
-    // finché l'utente non sceglie a mano un'altra data per quella pista.
+    // Data inizio del campionato all'ultimo allineamento: se cambia, le date automatiche vengono ricalcolate
+    private DateTime? _ultimoInizio;
+
+    // Le piste nuove ricevono una data automatica: la prima parte dalla DataInizio del campionato,
+    // ognuna delle successive prende la data della pista precedente + 1 giorno.
+    // Le date scelte a mano dall'utente (e quelle delle piste già salvate) non vengono toccate.
+    // Se cambia la DataInizio del campionato, le date automatiche vengono ricalcolate da capo.
     // includiPisteSalvate = true (solo al salvataggio): anche le righe già salvate con la data vuota (01/01/0001)
-    // vengono portate alla DataInizio; la modifica della chiave la gestisce subito dopo SostituisciPisteConDataModificata.
+    // ricevono una data; la modifica della chiave la gestisce subito dopo SostituisciPisteConDataModificata.
     private void AllineaDatePiste(bool includiPisteSalvate = false)
     {
         if (_item == null)
             return;
 
         DateTime inizio = _item.DataInizio.Date;
+        bool inizioCambiato = _ultimoInizio.HasValue && _ultimoInizio.Value != inizio;
+        _ultimoInizio = inizio;
+
+        var daAssegnare = new List<CampionatiPiste>();
+        var dateFisse = new List<DateTime>();
 
         foreach (var x in _item.CampionatiPiste.ToList())
         {
             var stato = _dbContext.Entry(x).State;
 
-            if (stato == EntityState.Added || stato == EntityState.Detached)
-            {
-                // prima volta che la vedo, oppure ancora con la data che le avevo dato io (o vuota)
-                if (!_dateImpostate.TryGetValue(x, out DateTime impostata) || x.DataInizio == impostata || x.DataInizio == default)
-                {
-                    x.DataInizio = inizio;
-                    _dateImpostate[x] = inizio;
-                }
-            }
-            else if (includiPisteSalvate && stato != EntityState.Deleted && x.DataInizio == default)
-            {
-                x.DataInizio = inizio;
-            }
+            if (stato == EntityState.Deleted)
+                continue;
+
+            bool nuova = stato == EntityState.Added || stato == EntityState.Detached;
+            bool automatica = nuova
+                && _dateImpostate.TryGetValue(x, out DateTime impostata)
+                && x.DataInizio == impostata;
+
+            bool serveData =
+                (nuova && !_dateImpostate.ContainsKey(x))                  // appena aggiunta
+                || (nuova && x.DataInizio == default)                       // data vuota
+                || (automatica && inizioCambiato)                           // data inizio campionato cambiata
+                || (!nuova && includiPisteSalvate && x.DataInizio == default);
+
+            if (serveData)
+                daAssegnare.Add(x);
+            else if (x.DataInizio != default)
+                dateFisse.Add(x.DataInizio.Date);
+        }
+
+        if (daAssegnare.Count == 0)
+            return;
+
+        // si parte dall'ultima data già occupata (o dal giorno prima dell'inizio del campionato)
+        DateTime cursore = inizio.AddDays(-1);
+
+        if (dateFisse.Count > 0 && dateFisse.Max() > cursore)
+            cursore = dateFisse.Max();
+
+        foreach (var x in daAssegnare)
+        {
+            cursore = cursore.AddDays(1);
+
+            x.DataInizio = cursore;
+            _dateImpostate[x] = cursore;
         }
     }
 
