@@ -1,0 +1,2 @@
+CREATE or alter VIEW UtentiLista AS
+SELECT Username, Ruolo, Password_hash FROM Utenti;
