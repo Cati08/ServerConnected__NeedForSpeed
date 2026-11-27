@@ -1,0 +1,10 @@
+CREATE VIEW PilotiPisteLista AS
+SELECT 
+    PP.Id,
+    CONCAT(Pil.Nome, ' ', Pil.Cognome) AS NominativoPilota,
+    Pis.Nome AS NomePista,
+    PP.Esperienza,
+    Pil.Esperienza AS 'Esperienza totale'
+FROM PilotiPiste PP
+INNER JOIN Piloti Pil ON Pil.Id = PP.IdPilota
+INNER JOIN Piste Pis ON Pis.Id = PP.IdPista

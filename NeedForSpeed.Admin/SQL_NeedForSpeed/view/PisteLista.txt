@@ -1,0 +1,3 @@
+CREATE VIEW PisteLista AS
+SELECT Id, Nome, TipoTerreno, Lunghezza
+FROM Piste;

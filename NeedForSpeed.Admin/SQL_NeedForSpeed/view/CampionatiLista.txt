@@ -1,0 +1,5 @@
+CREATE    VIEW CampionatiLista AS
+SELECT Id, Nome, Durata, DataInizio,
+CONCAT(Nome, ' (', DataInizio,')') AS CampionatoData,
+DATEADD( day, Durata-1, DataInizio) AS DataFine 
+FROM Campionati;

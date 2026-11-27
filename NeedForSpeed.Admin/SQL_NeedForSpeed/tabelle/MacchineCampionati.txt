@@ -1,0 +1,12 @@
+CREATE TABLE MacchineCampionati(
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+
+    IdCampionato UNIQUEIDENTIFIER NOT NULL,
+    IdMacchina UNIQUEIDENTIFIER NOT NULL,
+    DataInizio DATE NOT NULL,
+
+    CONSTRAINT UQ_MacchineCampionati UNIQUE (DataInizio, IdCampionato, IdMacchina),
+
+    FOREIGN KEY (IdCampionato) REFERENCES Campionati(Id),
+    FOREIGN KEY (IdMacchina) REFERENCES Macchine(Id)
+);

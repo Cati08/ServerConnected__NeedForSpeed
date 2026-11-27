@@ -1,0 +1,16 @@
+CREATE VIEW MacchineCampionatiLista AS
+SELECT mc.Id,
+       c.Nome AS NomeCampionato,
+       m.Nome AS NomeMacchina,
+       p.Nome AS NomePista,
+       mc.DataInizio
+FROM dbo.MacchineCampionati mc
+INNER JOIN dbo.Campionati c 
+    ON c.Id = mc.IdCampionato
+INNER JOIN dbo.Macchine m 
+    ON m.Id = mc.IdMacchina
+LEFT JOIN dbo.CampionatiPiste cp 
+    ON cp.IdCampionato = mc.IdCampionato 
+   AND cp.DataInizio = mc.DataInizio
+LEFT JOIN dbo.Piste p 
+    ON p.Id = cp.IdPista;

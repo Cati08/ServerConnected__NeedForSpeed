@@ -16,12 +16,17 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         [Filter(Name = "Nome", Order = 2, FilterCondition = FilterConditions.Contains)]
         public string Nome { get; set; }
 
-        [Display(Name = "Lunghezza (km)", Order = 3)]
-        [Filter(Name = "Lunghezza (km)", Order =  4, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "Lunghezza (km)", AutoGenerateFilter = false, Order = 3)]
         public double Lunghezza { get; set; }
 
         [Display(Name = "Terreno", Order = 4)]
         [Filter(Name = "Terreno", Order = 4, FilterCondition = FilterConditions.Contains)]
+        [DropDownList(AllowNullValue = true)]
+        [KeyValuePair("Asfalto", "Asfalto")]
+        [KeyValuePair("Fango", "Fango")]
+        [KeyValuePair("Terra", "Terra")]
+        [KeyValuePair("Ghiaia", "Ghiaia")]
+        [KeyValuePair("Sterrato", "Sterrato")]
         public string TipoTerreno { get; set; }
     }
 

@@ -5,7 +5,7 @@
       "kind": "entity",
       "name": "Macchina",
       "x": -84,
-      "y": 72,
+      "y": 168,
       "attributes": [
         {
           "id": "a1",
@@ -97,8 +97,8 @@
       "id": "pis",
       "kind": "entity",
       "name": "Pista",
-      "x": 480,
-      "y": 72,
+      "x": 612,
+      "y": 180,
       "attributes": [
         {
           "id": "b1",
@@ -124,8 +124,8 @@
       "id": "fvj75ef",
       "kind": "entity",
       "name": "Campionato",
-      "x": 192,
-      "y": -216,
+      "x": 240,
+      "y": -120,
       "attributes": [
         {
           "id": "6gwz74n",
@@ -151,8 +151,8 @@
       "id": "g0y476t",
       "kind": "entity",
       "name": "Pilota",
-      "x": -528,
-      "y": 72,
+      "x": -552,
+      "y": 168,
       "attributes": [
         {
           "id": "2jin6rj",
@@ -171,6 +171,12 @@
           "name": "Id",
           "identifier": true,
           "card": "1,1"
+        },
+        {
+          "id": "t9s2lhx",
+          "name": "EsperienzaGenerale",
+          "identifier": false,
+          "card": "1,1"
         }
       ]
     }
@@ -180,8 +186,8 @@
       "id": "par",
       "kind": "relationship",
       "name": "Partecipa",
-      "x": 192,
-      "y": 72,
+      "x": 216,
+      "y": 168,
       "attributes": [
         {
           "id": "r1",
@@ -202,14 +208,26 @@
           "card": "1,1"
         },
         {
-          "id": "r4",
-          "name": "VelocitàMediaRegistrata",
+          "id": "jcmn3fg",
+          "name": "DataInizio",
           "identifier": false,
           "card": "1,1"
         },
         {
-          "id": "r5",
-          "name": "ConsumoMedioRegistrato",
+          "id": "n1hsdp9",
+          "name": "IsInCampionato",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "we2jjvh",
+          "name": "GiroUtilizzoNitro",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "03buc51",
+          "name": "PosizioneFinale",
           "identifier": false,
           "card": "1,1"
         }
@@ -233,9 +251,16 @@
       "id": "apbg5jb",
       "kind": "relationship",
       "name": "Formato da",
-      "x": 324,
-      "y": -72,
-      "attributes": [],
+      "x": 396,
+      "y": 12,
+      "attributes": [
+        {
+          "id": "xc8xf5o",
+          "name": "data",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
       "links": [
         {
           "id": "c2bfc09",
@@ -255,8 +280,8 @@
       "id": "qp9yhyk",
       "kind": "relationship",
       "name": "Assegnato a",
-      "x": -312,
-      "y": 72,
+      "x": -300,
+      "y": 168,
       "attributes": [],
       "links": [
         {
@@ -277,8 +302,8 @@
       "id": "2asrwmh",
       "kind": "relationship",
       "name": "Iscritta a",
-      "x": 60,
-      "y": -72,
+      "x": 72,
+      "y": 36,
       "attributes": [],
       "links": [
         {
@@ -290,6 +315,35 @@
         {
           "id": "zjo57wg",
           "entityId": "fvj75ef",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "6lewupn",
+      "kind": "relationship",
+      "name": "Acquisisce Esperienza",
+      "x": -12,
+      "y": 636,
+      "attributes": [
+        {
+          "id": "ftowkeh",
+          "name": "EsperienzaSuPista",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
+      "links": [
+        {
+          "id": "4ng3jl8",
+          "entityId": "pis",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "jlcbor2",
+          "entityId": "g0y476t",
           "card": "1,N",
           "identifying": false
         }

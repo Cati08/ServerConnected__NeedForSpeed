@@ -1,0 +1,11 @@
+CREATE    VIEW CampionatiPisteLista AS
+SELECT c.Nome AS NomeCampionato,
+       p.Nome AS NomePista,
+       cp.Id,
+       p.TipoTerreno,
+       p.Lunghezza,
+       cp.DataInizio
+FROM CampionatiPiste cp
+JOIN Campionati c ON c.Id = cp.IdCampionato
+
+JOIN Piste      p ON p.Id = cp.IdPista;
