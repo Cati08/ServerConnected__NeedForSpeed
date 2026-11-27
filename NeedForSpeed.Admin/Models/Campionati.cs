@@ -28,4 +28,7 @@ public partial class Campionati
 
     [InverseProperty("IdCampionatoNavigation")]
     public virtual ICollection<MacchineCampionati> MacchineCampionati { get; set; } = new List<MacchineCampionati>();
+
+    [InverseProperty("IdCampionatoNavigation")]
+    public virtual ICollection<RichiesteUtenti> RichiesteUtenti { get; set; } = new List<RichiesteUtenti>();
 }

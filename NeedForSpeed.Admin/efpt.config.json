@@ -47,6 +47,14 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[RichiesteUtenti]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Utenti]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[CampionatiLista]",
          "ObjectType": 3
       },
@@ -76,6 +84,14 @@
       },
       {
          "Name": "[dbo].[PisteLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[RichiestaUtentiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[UtentiLista]",
          "ObjectType": 3
       }
    ],

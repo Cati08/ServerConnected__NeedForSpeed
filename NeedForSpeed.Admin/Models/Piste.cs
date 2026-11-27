@@ -10,6 +10,7 @@ namespace NeedForSpeed.Admin.Models;
 
 public partial class Piste
 {
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Nome { get; set; }

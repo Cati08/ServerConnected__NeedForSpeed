@@ -23,4 +23,7 @@ public partial class PilotiPisteLista
     public string NomePista { get; set; }
 
     public int Esperienza { get; set; }
+
+    [Column("Esperienza totale")]
+    public int Esperienza_totale { get; set; }
 }

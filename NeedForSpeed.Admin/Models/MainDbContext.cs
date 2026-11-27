@@ -45,6 +45,14 @@ public partial class MainDbContext : DbContext
 
     public virtual DbSet<PisteLista> PisteLista { get; set; }
 
+    public virtual DbSet<RichiestaUtentiLista> RichiestaUtentiLista { get; set; }
+
+    public virtual DbSet<RichiesteUtenti> RichiesteUtenti { get; set; }
+
+    public virtual DbSet<Utenti> Utenti { get; set; }
+
+    public virtual DbSet<UtentiLista> UtentiLista { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Campionati>(entity =>
@@ -193,6 +201,43 @@ public partial class MainDbContext : DbContext
         modelBuilder.Entity<PisteLista>(entity =>
         {
             entity.ToView("PisteLista");
+        });
+
+        modelBuilder.Entity<RichiestaUtentiLista>(entity =>
+        {
+            entity.ToView("RichiestaUtentiLista");
+        });
+
+        modelBuilder.Entity<RichiesteUtenti>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Richiest__3214EC07B2FBE6D8");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+
+            entity.HasOne(d => d.IdCampionatoNavigation).WithMany(p => p.RichiesteUtenti)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Richieste__IdCam__7E22B05D");
+
+            entity.HasOne(d => d.IdMacchinaNavigation).WithMany(p => p.RichiesteUtenti)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Richieste__IdMac__7D2E8C24");
+
+            entity.HasOne(d => d.IdUtenteNavigation).WithMany(p => p.RichiesteUtenti)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Richieste__DataR__7C3A67EB");
+        });
+
+        modelBuilder.Entity<Utenti>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Utenti__3214EC07903297A6");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.created_at).HasDefaultValueSql("(sysdatetime())");
+        });
+
+        modelBuilder.Entity<UtentiLista>(entity =>
+        {
+            entity.ToView("UtentiLista");
         });
 
         OnModelCreatingPartial(modelBuilder);

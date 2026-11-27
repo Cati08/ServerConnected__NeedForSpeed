@@ -1,0 +1,38 @@
+﻿@page "/utenti"
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<UtentiLista> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Utenti e ruoli"
+               TEntity="UtentiLista"
+               MetaData="typeof(UtentiMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="true"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(UtentiLista.Username) + " ASC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="utenti"
+               EditColumn="true"
+               IconEditTooltip="Modifica"
+               NewButton="true" /> @*per account test*@
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+}
+

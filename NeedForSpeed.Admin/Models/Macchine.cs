@@ -52,4 +52,7 @@ public partial class Macchine
 
     [InverseProperty("IdMacchinaNavigation")]
     public virtual ICollection<MacchinePiste> MacchinePiste { get; set; } = new List<MacchinePiste>();
+
+    [InverseProperty("IdMacchinaNavigation")]
+    public virtual ICollection<RichiesteUtenti> RichiesteUtenti { get; set; } = new List<RichiesteUtenti>();
 }
