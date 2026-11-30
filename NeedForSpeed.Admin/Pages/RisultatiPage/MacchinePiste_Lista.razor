@@ -9,29 +9,32 @@
 </div>
 
 <div class="div-white">
-    <SmartList Source="typeof(MainDbContext)"
+    @* Top e PageSize non sono più parametri: vengono impostati in OnSearching (vedi code-behind) *@
+    <SmartList @ref="_smartList"
+               Source="typeof(MainDbContext)"
                Title="Risultati macchine sulle piste"
                TEntity="MacchinePisteLista"
                MetaData="typeof(MacchinePisteListaMetaData)"
-               Top="100"
-               PageSize="50"
                AllowExport="true"
                OnError="SmartListOnError"
+               OnSearching="OnSearching"
                DefaultOrder=@(nameof(MacchinePisteLista.DataInizio).ToString() + " ASC, " + nameof(MacchinePisteLista.NomeCampionato) + " ASC")
                SearchOnLoad="true"
                UseSession="false"
                UrlDetailPage="macchinepiste"
                EditColumn="false"
                IconEditTooltip="Modifica"
-               NewButton="false" />
+               NewButton="false">
+        <ActionBar>
+            <div class="form-group">
+                <span class="font-weight-bold">Record da caricare:</span>
+                <select class="custom-select" value="@Top" @onchange="OnTopChanged">
+                    @foreach (int option in TopOptions)
+                    {
+                        <option value="@option">@option</option>
+                    }
+                </select>
+            </div>
+        </ActionBar>
+    </SmartList>
 </div>
-
-@code
-{
-    private MessageErrorPanel? _errorMessage;
-
-    private void SmartListOnError(SmartError smartError)
-    {
-        _ = smartError;
-    }
-}

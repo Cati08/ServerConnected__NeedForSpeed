@@ -25,7 +25,7 @@
     private Task<AuthenticationState> _authenticationStateTask { get; set; }
     private System.Security.Claims.ClaimsPrincipal _user;
 
-    private List<IMenu> _menu;
+    private List<IMenu> _menu = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,7 +66,7 @@
                         new MenuItem() { Name = "IscrizioniCampionati", Url = "/iscrizionicampionati" },
                         new MenuItem() { Name = "RichiesteUtenti", Url = "/richiesteutenti" }
 
-                    }   
+                    }
                 });
 
                 _menu.Add(new MenuGroup(isCollapsed: false)
@@ -89,9 +89,3 @@
         }
     }
 }
-
-
-
-
-@*
-*@

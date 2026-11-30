@@ -25,7 +25,7 @@
     private Task<AuthenticationState> _authenticationStateTask { get; set; }
     private System.Security.Claims.ClaimsPrincipal _user;
 
-    private List<IMenu> _menu;
+    private List<IMenu> _menu = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,17 +67,6 @@
                     }
                 });
 
-                _menu.Add(new MenuGroup(isCollapsed: false)
-                {
-                    Name = "Accedi",
-                    Icon = "fas fa-user-circle",
-                    Path = "Sezione 2",
-
-                    IMenuList = new List<IMenu>() {
-                        new MenuItem() { Name = "Iscriviti", Url = "/iscriviti" },
-                        new MenuItem() { Name = "accedi", Url = "/accedi" }
-                    }
-                });
             }
         }
         catch (Exception ex)

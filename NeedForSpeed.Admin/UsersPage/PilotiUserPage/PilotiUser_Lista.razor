@@ -3,6 +3,10 @@
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<PilotiUser_Lista> _logger
 
 @* Error message *@
 <div class="mt-3">
@@ -10,36 +14,120 @@
 </div>
 
 <div class="div-white">
+    @* Una riga per pilota: nome, cognome ed esperienza totale. La freccia apre la riga con l'esperienza su ogni pista *@
     <SmartList Source="typeof(MainDbContext)"
                Title="Piloti"
-               TEntity="PilotiPisteLista"
+               TEntity="PilotiLista"
                MetaData="typeof(PilotiUserMetaData)"
                Top="100"
                PageSize="50"
                AllowExport="true"
                OnError="SmartListOnError"
-               DefaultOrder=@(nameof(PilotiPisteLista.NominativoPilota) + " ASC")
+               DefaultOrder=@(nameof(PilotiLista.Esperienza) + " DESC")
                SearchOnLoad="true"
                UseSession="false"
-               UrlDetailPage="pilotiuser"
                EditColumn="false"
-               IconEditCss="fas fa-eye fa-lg"
-               IconEditTooltip="Visualizza"
-               NewButton="false" />
+               NewButton="false"
+               CustomColumns='new CustomColumn<PilotiLista>[] { new ("", _showMoreInfoColumn, 10) }'
+               ExtensionRow="new ExtensionRow<PilotiLista>(_infoRow)" />
 </div>
 
 @code
 {
     private MessageErrorPanel? _errorMessage;
 
+    // Stato delle righe (tenuto qui per non toccare il modello PilotiLista)
+    private readonly HashSet<Guid> _aperti = new();
+    private readonly Dictionary<Guid, List<PilotiPiste>> _pisteList = new();
+
     private void SmartListOnError(SmartError smartError)
     {
         _ = smartError;
     }
-}
-@* 
-In base ai risultati delle gare/tornei , incrementare automaticamente l'esperienza totale dei piloti(in base ai punti che fanno --> aggiungi i punti alle piste).
-Incrementare automaticamente l'esperienza specifica di una pista dopo ogni corsa (ho aggiunto una tabella chiamata PilotiPiste).
-Fare in modo che l'esperienza acquisita influisca sulle prestazioni delle macchine utilizzate dal pilota (esperienza specifica su una pista aumenta di abbastanza le prestazioni del pilota solo su quella pista, mentre l'esperienza generale aumenta le prestazioni del pilota in ogni pista ma influenza meno rispetto alla esperienza specifica). 
 
-*@
+    // Colonna con la freccia per aprire/chiudere la riga
+    private RenderFragment<PilotiLista> _showMoreInfoColumn => (context) => (__builder) =>
+    {
+        if (_aperti.Contains(context.Id))
+        {
+            <button @onclick=@((e) => { _aperti.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi esperienza per pista"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { _aperti.Add(context.Id); await LoadPisteAsync(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra esperienza per pista"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // Riga espansa: esperienza del pilota su ogni pista
+    private RenderFragment<PilotiLista> _infoRow => (context) => (__builder) =>
+    {
+        @if (_aperti.Contains(context.Id))
+        {
+            @if (!_pisteList.ContainsKey(context.Id))
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto pb-2" style="background-color: #e9ecef">
+                            <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Esperienza per pista</h4>
+
+                            @if (_pisteList[context.Id].Count == 0)
+                            {
+                                <div class="text-muted mb-3">Nessuna esperienza registrata su nessuna pista.</div>
+                            }
+                            else
+                            {
+                                <table class="table table-sm mb-3">
+                                    <thead>
+                                        <tr>
+                                            <th>Pista</th>
+                                            <th>Esperienza sulla pista</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pp in _pisteList[context.Id])
+                                        {
+                                            <tr>
+                                                <td>@pp.IdPistaNavigation?.Nome</td>
+                                                <td>@pp.Esperienza</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Caricamento asincrono (una sola volta per pilota). Un DbContext per chiamata:
+    // più righe possono essere aperte in rapida successione e un DbContext non ammette query parallele.
+    private async Task LoadPisteAsync(Guid idPilota)
+    {
+        if (_pisteList.ContainsKey(idPilota))
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            _pisteList[idPilota] = await db.Set<PilotiPiste>()
+                .AsNoTracking()
+                .Include(x => x.IdPistaNavigation)
+                .Where(x => x.IdPilota == idPilota)
+                .OrderBy(x => x.IdPistaNavigation.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento dell'esperienza per pista del pilota {PilotaId}", idPilota);
+            _errorMessage?.Show("Errore nel caricamento dell'esperienza per pista");
+            _aperti.Remove(idPilota);
+        }
+    }
+}

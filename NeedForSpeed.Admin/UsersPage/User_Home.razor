@@ -1,4 +1,6 @@
 ﻿@page "/user"
+@layout UserLayout
+
 @attribute [Authorize(Roles = "Utente")]
 
 @using Microsoft.AspNetCore.Authorization
