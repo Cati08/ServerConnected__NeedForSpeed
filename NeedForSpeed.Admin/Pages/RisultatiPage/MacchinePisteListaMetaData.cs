@@ -66,6 +66,8 @@ namespace NeedForSpeed.Admin.Pages.RisultatiPage
         public bool InCampionato { get; set; }
 
         [Display(Name = "Giro di utilizzo del nitro", AutoGenerateFilter = false, Order = 12)]
+        [Icon(Id = 0, CssClass = ConfigStatic.CssIcon_Croce)]
+        [ReplaceValue("", 0)]
         public short? GiroUtilizzoNitro { get; set; }
 
         [Display(Name = "Posizione finale", Order = 13)]
