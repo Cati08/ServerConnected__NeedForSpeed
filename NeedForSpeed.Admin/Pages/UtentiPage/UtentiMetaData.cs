@@ -12,6 +12,10 @@ namespace NeedForSpeed.Admin.Pages.UtentiPage
     /// </summary>
     public class UtentiMetaData
     {
+        [Key]
+        [Display(AutoGenerateField = false, AutoGenerateFilter = false)]
+        public Guid Id { get; set; }
+
         [Display(Name = "Username")]
         [Filter(Name = "Username", FilterCondition = FilterConditions.Contains)]
         public string Username { get; set; }
@@ -22,6 +26,7 @@ namespace NeedForSpeed.Admin.Pages.UtentiPage
 
         [Display(Name = "Ruolo")]
         [Filter(Name = "Ruolo")]
+        [Required(ErrorMessage = "Ruolo obbligatorio")]
         [DropDownList(AllowNullValue = true)]
         [KeyValuePair("Utente", "Utente")]
         [KeyValuePair("Admin", "Admin")]
@@ -32,6 +37,11 @@ namespace NeedForSpeed.Admin.Pages.UtentiPage
 
     public class UtentiDettaglioMetaData
     {
+        [Key]
+        [ReadOnly(true)]
+        [Display(Name = "Id")]
+        public Guid Id { get; set; }
+
         [Display(Name = "Username")]
         [Required(ErrorMessage = "Username obbligatorio")]
         public string Username { get; set; }

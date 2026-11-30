@@ -11,6 +11,8 @@ namespace NeedForSpeed.Admin.Models;
 [Keyless]
 public partial class UtentiLista
 {
+    public Guid Id { get; set; }
+
     [Required]
     [StringLength(64)]
     [Unicode(false)]

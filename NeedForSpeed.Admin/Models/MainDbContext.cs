@@ -45,9 +45,9 @@ public partial class MainDbContext : DbContext
 
     public virtual DbSet<PisteLista> PisteLista { get; set; }
 
-    public virtual DbSet<RichiestaUtentiLista> RichiestaUtentiLista { get; set; }
-
     public virtual DbSet<RichiesteUtenti> RichiesteUtenti { get; set; }
+
+    public virtual DbSet<RichiesteUtentiLista> RichiesteUtentiLista { get; set; }
 
     public virtual DbSet<Utenti> Utenti { get; set; }
 
@@ -203,11 +203,6 @@ public partial class MainDbContext : DbContext
             entity.ToView("PisteLista");
         });
 
-        modelBuilder.Entity<RichiestaUtentiLista>(entity =>
-        {
-            entity.ToView("RichiestaUtentiLista");
-        });
-
         modelBuilder.Entity<RichiesteUtenti>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Richiest__3214EC07B2FBE6D8");
@@ -225,6 +220,11 @@ public partial class MainDbContext : DbContext
             entity.HasOne(d => d.IdUtenteNavigation).WithMany(p => p.RichiesteUtenti)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Richieste__DataR__7C3A67EB");
+        });
+
+        modelBuilder.Entity<RichiesteUtentiLista>(entity =>
+        {
+            entity.ToView("RichiesteUtentiLista");
         });
 
         modelBuilder.Entity<Utenti>(entity =>

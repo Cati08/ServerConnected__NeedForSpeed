@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace NeedForSpeed.Admin.Models;
 
 [Keyless]
-public partial class RichiestaUtentiLista
+public partial class RichiesteUtentiLista
 {
     public Guid Id { get; set; }
 

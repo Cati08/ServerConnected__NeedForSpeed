@@ -83,8 +83,8 @@ else
                                      OnCancelClick="(() => Back())"
                                      OnSaveClick="(() => Apply())">
                         <ModalBodyContent>
-                            Conferma di voler eliminare la pista?<br />Questa azione non è reversibile.
-                            <br /><i class="mt-2">Se la pista è utilizzata da altri elementi, non verrà rimossa.</i>
+                            Conferma di voler eliminare l'utente?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">Se l'utente è utilizzato da altri elementi, non verrà rimossa.</i>
                         </ModalBodyContent>
                     </SmartFormButton>
                 </div>
@@ -122,7 +122,8 @@ else
     // Entità vuota per una nuova pista
     private static Utenti CreaNuovo() => new Utenti
     {
-        Id = Guid.NewGuid()
+        Id = Guid.NewGuid(),
+        Ruolo = "Utente"
     };
 
 
@@ -297,6 +298,7 @@ else
             _errorMessage.Show("Username e Password non possono essere vuoti.");
             return false;
         }
+
 
         
         _item.Username = _item.Username.Trim();
