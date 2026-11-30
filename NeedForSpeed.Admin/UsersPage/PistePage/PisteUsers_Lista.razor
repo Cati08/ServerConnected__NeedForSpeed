@@ -9,7 +9,8 @@
 </div>
 
 <div class="div-white">
-    <SmartList Source="typeof(MainDbContext)"
+    <SmartList @ref="_smartList"
+               Source="typeof(MainDbContext)"
                Title="Piste Disponibili"
                TEntity="PisteLista"
                MetaData="typeof(PisteUsersListaMetaData)"
@@ -17,6 +18,7 @@
                PageSize="50"
                AllowExport="false"
                OnError="SmartListOnError"
+               OnSearching="OnSearching"
                DefaultOrder=@(nameof(PisteLista.Nome) + " ASC")
                SearchOnLoad="true"
                UseSession="false"
@@ -24,15 +26,52 @@
                EditColumn="false"
                IconEditCss="fas fa-eye fa-lg"
                IconEditTooltip="Visualizza"
-               NewButton="false" />
+               NewButton="false">
+
+               <ActionBar>
+
+                    <div class="form-group">
+                        <span class="font-weight-bold">Lunghezza:</span>
+                        <select class="custom-select" value="@_operatoreLunghezza" @onchange="OnOperatoreChanged">
+                            <option value="gte">&gt;=</option>
+                            <option value="lte">&lt;=</option>
+                        </select>
+                    </div>
+
+           
+                </ActionBar>
+
+    </SmartList>
 </div>
 
 @code
 {
     private MessageErrorPanel? _errorMessage;
+    private SmartList<PisteLista> _smartList;
+    private string _operatoreLunghezza = "gte";
+
 
     private void SmartListOnError(SmartError smartError)
     {
         _ = smartError;
+    }
+
+    private async Task OnOperatoreChanged(ChangeEventArgs e)
+    {
+        _operatoreLunghezza = e.Value?.ToString() ?? "gte";
+        if (_smartList != null)
+            await _smartList.Search();
+    }
+
+    private void OnSearching(SearchingEventArgs e)
+    {
+        var filtro = e.Filters.GetByPropName(nameof(PisteLista.Lunghezza));
+
+        // filtro vuoto o non numerico: nessuna condizione, la lista mostra tutto
+        if (filtro?.Value == null || !int.TryParse(filtro.Value.ToString(), out int valore))
+            return;
+
+        var simbolo = _operatoreLunghezza == "lte" ? "<=" : ">=";
+        e.CustomFiltersWhere = $"x => x.{nameof(PisteLista.Lunghezza)} {simbolo} {valore}";
     }
 }
