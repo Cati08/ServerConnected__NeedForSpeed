@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using NeedForSpeed.Admin.Auth;
 using NeedForSpeed.Admin.Models;
 using SmartDynamicBlazor.Services;
 
@@ -52,6 +54,8 @@ public class Program
         }
         catch (Exception ex)
         {
+            // Prima il catch era vuoto: gli errori di avvio sparivano senza lasciare traccia
+            Console.WriteLine(ex);
         }
         finally
         {
@@ -87,31 +91,17 @@ public class Program
             .EnableSensitiveDataLogging()
             .LogTo(Console.WriteLine));
 
-        // Gruppo necessario per essere autorizzati all'accesso.
-        // La settins settings.Gruppo_Accesso_Portale può contentere un "GruppoAD" o un "Gruppo Applicativo" del SAC.
-        string? gruppoAccesso = settings.Gruppo_Accesso_Portale;
+        // Login e registrazione utenti.
+        // Va DOPO AddSmartDynamicBlazor/AddServerSideBlazor, così il nostro AuthenticationStateProvider ha la precedenza.
+        builder.Services.AddScoped<CustomAuthStateProvider>();
+        builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthStateProvider>());
+        builder.Services.AddScoped<AuthService>();
 
-        // Policy per gestire l'accesso a tutto il portale
+        // Policy per gestire l'accesso a tutto il portale: basta aver fatto il login.
+        // Il controllo sul ruolo (Admin / Utente) è nelle singole pagine con [Authorize(Roles = "...")].
         builder.Services.AddAuthorization(options =>
         {
-            options.AddPolicy("Default_Policy", policy => policy.RequireAssertion((context) =>
-            {
-                if (string.IsNullOrEmpty(gruppoAccesso))
-                    return false;
-
-                // "*" --> Abilita solamente gli utenti autenticati
-                if (gruppoAccesso == "*")
-                    return context.User.Identity?.IsAuthenticated ?? false;
-
-                // Controllo prima un eventuale GruppoApplicativo
-                if (context.User.IsInRole(gruppoAccesso))
-                    return true;
-
-                // Se non sono ancora autenticato provo tramite GruppoAD.
-                // nel caso di gruppo AD, provo a transformare il nome del gruppo in un ID, ovvero SID del gruppo.
-                string sIDGroup = SmartDynamicBlazor.Classes.Utility.GetSidObjectDomain(gruppoAccesso);
-                return context.User.IsInRole(sIDGroup);
-            }));
+            options.AddPolicy("Default_Policy", policy => policy.RequireAuthenticatedUser());
         });
 
         //

@@ -209,9 +209,7 @@ public partial class MainDbContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
 
-            entity.HasOne(d => d.IdCampionatoNavigation).WithMany(p => p.RichiesteUtenti)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Richieste__IdCam__7E22B05D");
+            entity.HasOne(d => d.IdCampionatoNavigation).WithMany(p => p.RichiesteUtenti).HasConstraintName("FK__Richieste__IdCam__7E22B05D");
 
             entity.HasOne(d => d.IdMacchinaNavigation).WithMany(p => p.RichiesteUtenti)
                 .OnDelete(DeleteBehavior.ClientSetNull)

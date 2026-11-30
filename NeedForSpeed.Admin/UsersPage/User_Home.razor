@@ -1,0 +1,34 @@
+﻿@page "/user"
+@attribute [Authorize(Roles = "Utente")]
+
+@using Microsoft.AspNetCore.Authorization
+@using NeedForSpeed.Admin.Auth
+
+@inject CustomAuthStateProvider _authState
+@inject NavigationManager _nav
+
+<div class="d-flex flex-row align-items-center justify-content-between mt-3">
+    <div class="page-title">Area utente</div>
+    <button class="btn btn-outline-secondary" @onclick="Logout">Esci</button>
+</div>
+
+<div class="div-white p-3 mt-3">
+    <p>Benvenuto, <b>@_username</b>.</p>
+    @* Qui metti i contenuti riservati agli utenti *@
+</div>
+
+@code {
+    private string _username = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await _authState.GetAuthenticationStateAsync();
+        _username = state.User.Identity?.Name ?? "";
+    }
+
+    private async Task Logout()
+    {
+        await _authState.SignOutAsync();
+        _nav.NavigateTo("/login", replace: true);
+    }
+}

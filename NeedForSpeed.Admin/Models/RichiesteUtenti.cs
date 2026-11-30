@@ -17,7 +17,7 @@ public partial class RichiesteUtenti
 
     public Guid IdMacchina { get; set; }
 
-    public Guid IdCampionato { get; set; }
+    public Guid? IdCampionato { get; set; }
 
     public DateTime DataRichiesta { get; set; }
 

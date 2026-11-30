@@ -1,0 +1,143 @@
+﻿@page "/login"
+@layout EmptyLayout
+@attribute [AllowAnonymous]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using NeedForSpeed.Admin.Auth
+
+@inject AuthService _auth
+@inject CustomAuthStateProvider _authState
+@inject NavigationManager _nav
+
+<div class="d-flex justify-content-center mt-5">
+    <div class="div-white p-4" style="width:100%; max-width:420px;">
+
+        <div class="page-title mb-3">@(_isRegister ? "Crea un account" : "Accedi")</div>
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="alert alert-danger py-2">@_error</div>
+        }
+
+        <EditForm Model="_model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <InputText id="username" class="form-control" @bind-Value="_model.Username" autocomplete="username" />
+                <ValidationMessage For="@(() => _model.Username)" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="_model.Password"
+                           autocomplete="@(_isRegister ? "new-password" : "current-password")" />
+                <ValidationMessage For="@(() => _model.Password)" />
+            </div>
+
+            @if (_isRegister)
+            {
+                <div class="form-group">
+                    <label for="confirm">Conferma password</label>
+                    <InputText id="confirm" type="password" class="form-control" @bind-Value="_model.ConfirmPassword" autocomplete="new-password" />
+                </div>
+            }
+
+            <button type="submit" class="btn btn-primary btn-block" disabled="@_busy">
+                @(_isRegister ? "Registrati" : "Accedi")
+            </button>
+        </EditForm>
+
+        <div class="text-center mt-3">
+            @if (_isRegister)
+            {
+                <span class="text-muted">Hai già un account?</span>
+                <a href="javascript:void(0)" @onclick="() => SetMode(false)">Accedi</a>
+            }
+            else
+            {
+                <span class="text-muted">Non hai un account?</span>
+                <a href="javascript:void(0)" @onclick="() => SetMode(true)">Registrati</a>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private class AuthModel
+    {
+        [Required(ErrorMessage = "Username obbligatorio")]
+        public string Username { get; set; } = "";
+
+        [Required(ErrorMessage = "Password obbligatoria")]
+        public string Password { get; set; } = "";
+
+        public string ConfirmPassword { get; set; } = "";
+    }
+
+    private AuthModel _model = new();
+    private bool _isRegister;
+    private bool _busy;
+    private string? _error;
+
+    // Se sono già loggato vado direttamente alla mia sezione
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await _authState.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            var ruolo = state.User.IsInRole(AuthService.RuoloAdmin) ? AuthService.RuoloAdmin : AuthService.RuoloUtente;
+            _nav.NavigateTo(AuthService.GetHomeUrl(ruolo), replace: true);
+        }
+    }
+
+    private void SetMode(bool register)
+    {
+        _isRegister = register;
+        _error = null;
+        _model = new AuthModel();
+    }
+
+    private async Task Submit()
+    {
+        _error = null;
+        _busy = true;
+
+        try
+        {
+            AuthResult result;
+
+            if (_isRegister)
+            {
+                if (_model.Password != _model.ConfirmPassword)
+                {
+                    _error = "Le due password non coincidono.";
+                    return;
+                }
+                result = await _auth.RegisterAsync(_model.Username, _model.Password);
+            }
+            else
+            {
+                result = await _auth.LoginAsync(_model.Username, _model.Password);
+            }
+
+            if (!result.Ok || result.User == null)
+            {
+                _error = result.Error;
+                return;
+            }
+
+            await _authState.SignInAsync(result.User);
+            _nav.NavigateTo(AuthService.GetHomeUrl(result.User.Ruolo), replace: true);
+        }
+        catch (Exception)
+        {
+            _error = "Errore imprevisto. Riprova o contatta un amministratore.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

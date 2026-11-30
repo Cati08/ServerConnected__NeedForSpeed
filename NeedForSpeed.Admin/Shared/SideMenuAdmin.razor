@@ -43,7 +43,7 @@
                 {
                     Name = "Elementi",
                     Icon = "fas fa-search fa-lg",
-                    Path = "Ricerca",
+                    Path = "Elementi",
 
                     IMenuList = new List<IMenu>() {
                         new MenuItem() { Name = "Macchine", Url = "/macchine" },
@@ -59,11 +59,12 @@
                 {
                     Name = "Log",
                     Icon = "fas fa-tools fa-lg",
-                    Path = "Sezione 2",
+                    Path = "Log",
 
                     IMenuList = new List<IMenu>() {
                         new MenuItem() { Name = "Risultati", Url = "/risultati" },
-                        new MenuItem() { Name = "IscrizioniCampionati", Url = "/iscrizionicampionati" }
+                        new MenuItem() { Name = "IscrizioniCampionati", Url = "/iscrizionicampionati" },
+                        new MenuItem() { Name = "RichiesteUtenti", Url = "/richiesteutenti" }
 
                     }   
                 });
@@ -72,11 +73,12 @@
                 {
                     Name = "Accedi",
                     Icon = "fas fa-user-circle",
-                    Path = "Sezione 2",
+                    Path = "Accedi",
 
                     IMenuList = new List<IMenu>() {
                         new MenuItem() { Name = "Iscriviti", Url = "/iscriviti" },
-                        new MenuItem() { Name = "accedi", Url = "/accedi" }
+                        new MenuItem() { Name = "accedi", Url = "/accedi" },
+                        new MenuItem() { Name = "login", Url = "/login" }
                     }
                 });
             }

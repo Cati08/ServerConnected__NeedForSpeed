@@ -1,0 +1,11 @@
+﻿@inject NavigationManager _nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var path = _nav.ToBaseRelativePath(_nav.Uri);
+        if (!path.StartsWith("login", StringComparison.OrdinalIgnoreCase))
+            _nav.NavigateTo("/login", replace: true);
+    }
+}
+

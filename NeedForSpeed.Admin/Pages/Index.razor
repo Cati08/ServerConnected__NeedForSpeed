@@ -1,4 +1,6 @@
 ﻿@page "/"
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using System.Drawing
 @* Sostituisci con il namespace dei tuoi modelli (es. NeedForSpeed.Admin.Models) *@

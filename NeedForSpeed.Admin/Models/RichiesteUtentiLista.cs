@@ -13,9 +13,21 @@ public partial class RichiesteUtentiLista
 {
     public Guid Id { get; set; }
 
-    public Guid IdUtente { get; set; }
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomeMacchina { get; set; }
 
-    public Guid IdMacchina { get; set; }
+    [Required]
+    [StringLength(64)]
+    [Unicode(false)]
+    public string NomeUtente { get; set; }
 
-    public Guid IdCampionato { get; set; }
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomeCampionato { get; set; }
+
+    [Column(TypeName = "date")]
+    public DateTime? DataCampionato { get; set; }
+
+    public DateTime DataRichiesta { get; set; }
 }
