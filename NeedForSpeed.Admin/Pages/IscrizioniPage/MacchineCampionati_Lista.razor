@@ -1,4 +1,5 @@
 ﻿@page "/iscrizionicampionati"
+@attribute [Authorize(Roles = "Admin")]
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
