@@ -19,6 +19,10 @@ public partial class Scuderie
     [Unicode(false)]
     public string Nome { get; set; }
 
+    public int VittorieGare { get; set; }
+
+    public int VittorieCampionati { get; set; }
+
     [InverseProperty("IdScuderiaNavigation")]
     public virtual ICollection<MacchineScuderie> MacchineScuderie { get; set; } = new List<MacchineScuderie>();
 

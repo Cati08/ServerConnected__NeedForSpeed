@@ -18,7 +18,7 @@ namespace NeedForSpeed.Admin.UsersPage.CampionatiUserPage
         public string Nome { get; set; }
 
         [Display(Name = "Durata (giorni)", Order = 2)]
-        [Filter(Name = "Durata (giorni)", Order = 2)]
+        [Filter(Name = "Durata (giorni)", Order = 2, DontApplyFilterOnQuery = true)]
         public int Durata { get; set; }
 
         [Display(Name = "Data inizio", Order = 3)]

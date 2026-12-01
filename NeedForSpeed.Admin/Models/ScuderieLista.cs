@@ -17,4 +17,8 @@ public partial class ScuderieLista
     [StringLength(32)]
     [Unicode(false)]
     public string Nome { get; set; }
+
+    public int VittorieGare { get; set; }
+
+    public int VittorieCampionati { get; set; }
 }

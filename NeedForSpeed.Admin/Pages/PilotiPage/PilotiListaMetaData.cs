@@ -51,7 +51,7 @@ namespace NeedForSpeed.Admin.Pages.PilotiPage
         [Required(ErrorMessage = "Il cognome è obbligatorio")]
         public string Cognome { get; set; }
 
-        [Display(Name = "Esperienza", Order = 4)]
+        [Display(Name = "Esperienza Totale", Order = 4)]
         [Required]
         [RegularExpression(@"^\d+$", ErrorMessage = "L'esperienza deve essere un numero intero maggiore o uguale a 0.")]
         public int Esperienza { get; set; }

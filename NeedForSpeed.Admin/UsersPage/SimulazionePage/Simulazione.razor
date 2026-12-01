@@ -60,20 +60,32 @@
 @if (!_campionato)
 {
     <div class="div-white mb-3">
-        <SmartList Source="typeof(MainDbContext)"
+        <SmartList @ref="_smartList" 
+                   Source="typeof(MainDbContext)"
                    Title="Pista"
-                   TEntity="Piste"
+                   TEntity="PisteLista"
                    MetaData="typeof(PisteUsersListaMetaData)"
                    Top="100"
                    PageSize="50"
                    AllowExport="false"
                    OnError="SmartListOnError"
+                   OnSearching="OnSearching"
                    DefaultOrder=@(nameof(Piste.Nome) + " ASC")
                    SearchOnLoad="true"
                    UseSession="false"
                    CustomColumns="_trackColumns"
                    EditColumn="false"
-                   NewButton="false" />
+                   NewButton="false">
+            <ActionBar>
+                <div class="form-group">
+                    <span class="font-weight-bold">Lunghezza:</span>
+                    <select class="custom-select" value="@_operatoreLunghezza" @onchange="OnOperatoreChanged">
+                        <option value="gte">&gt;=</option>
+                        <option value="lte">&lt;=</option>
+                    </select>
+                </div>
+            </ActionBar>
+        </SmartList>
     </div>
 }
 else
@@ -208,7 +220,7 @@ else
     private Dictionary<Guid, CampionatoInfo> _campInfo = new();
 
     // Colonne custom per le SmartList
-    private CustomColumn<Piste>[] _trackColumns = Array.Empty<CustomColumn<Piste>>();
+    private CustomColumn<PisteLista>[] _trackColumns = Array.Empty<CustomColumn<PisteLista>>();
     private CustomColumn<MacchineLista>[] _carColumns = Array.Empty<CustomColumn<MacchineLista>>();
     private CustomColumn<CampionatiLista>[] _campionatiColumns = Array.Empty<CustomColumn<CampionatiLista>>();
     private ExtensionRow<RisultatoGaraRow>? _giriRow;
@@ -218,6 +230,30 @@ else
     private bool _ranCampionato;
     private List<GaraView> _gare = new();
     private List<ClassificaCampionatoRow> _standingRows = new();
+
+    private SmartList<PisteLista> _smartList;
+    private string _operatoreLunghezza = "gte";
+
+    private async Task OnOperatoreChanged(ChangeEventArgs e)
+    {
+        _operatoreLunghezza = e.Value?.ToString() ?? "gte";
+        if (_smartList != null)
+            await _smartList.Search();
+    }
+
+    private void OnSearching(SearchingEventArgs e)
+    {
+        var filtro = e.Filters.GetByPropName(nameof(PisteLista.Lunghezza));
+
+        // filtro vuoto o non numerico: nessuna condizione, la lista mostra tutto
+        if (filtro?.Value == null || !int.TryParse(filtro.Value.ToString(), out int valore))
+            return;
+
+        var simbolo = _operatoreLunghezza == "lte" ? "<=" : ">=";
+        e.CustomFiltersWhere = $"x => x.{nameof(PisteLista.Lunghezza)} {simbolo} {valore}";
+    }
+
+
 
     private class GaraView
     {
@@ -232,7 +268,7 @@ else
         // ---- colonna di selezione pista: radio (gara singola) o checkbox + numero d'ordine (campionato) ----
         _trackColumns = new[]
         {
-            new CustomColumn<Piste>("Seleziona", TrackTemplate, 0, 1)
+            new CustomColumn<PisteLista>("Seleziona", TrackTemplate, 0, 1)
         };
 
         // ---- colonne di selezione macchina: partecipa + "la mia" ----
@@ -246,8 +282,8 @@ else
         _campionatiColumns = new[]
         {
             new CustomColumn<CampionatiLista>("Seleziona", CampionatoSelectTemplate, 0, 1),
-            new CustomColumn<CampionatiLista>("N. piste", CampionatoPisteTemplate, 2, 2),
-            new CustomColumn<CampionatiLista>("Lunghezza totale (km)", CampionatoLunghezzaTemplate, 3, 3)
+            new CustomColumn<CampionatiLista>("N. piste", CampionatoPisteTemplate, 4, 4),
+            new CustomColumn<CampionatiLista>("Lunghezza totale (km)", CampionatoLunghezzaTemplate, 5, 5)
         };
 
         // ---- riga espandibile con il dettaglio giro per giro ----
@@ -357,7 +393,7 @@ else
     private RenderFragment<CampionatiLista> CampionatoLunghezzaTemplate => item =>
         @<span>@(InfoCampionato(item.Id).LunghezzaTotale.ToString("0.##"))</span>;
 
-    private RenderFragment<Piste> TrackTemplate => item =>
+    private RenderFragment<PisteLista> TrackTemplate => item =>
         @<div class="d-flex align-items-center justify-content-center">
             <input type="radio" name="pista" checked="@_selTracks.Contains(item.Id)"
                    @onchange="() => SelectSingleTrack(item.Id)" />

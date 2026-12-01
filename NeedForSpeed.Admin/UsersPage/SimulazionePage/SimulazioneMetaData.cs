@@ -16,11 +16,8 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         [Filter(Name = "Nome", Order = 2, FilterCondition = FilterConditions.Contains)]
         public string Nome { get; set; }
 
-        [Display(Name = "Lunghezza (km)", AutoGenerateFilter = false, Order = 3)]
-        public double Lunghezza { get; set; }
-
-        [Display(Name = "Terreno", Order = 4)]
-        [Filter(Name = "Terreno", Order = 4, FilterCondition = FilterConditions.Contains)]
+        [Display(Name = "Terreno", Order = 3)]
+        [Filter(Name = "Terreno", Order = 3, FilterCondition = FilterConditions.Contains)]
         [DropDownList(AllowNullValue = true)]
         [KeyValuePair("Asfalto", "Asfalto")]
         [KeyValuePair("Fango", "Fango")]
@@ -28,6 +25,11 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         [KeyValuePair("Ghiaia", "Ghiaia")]
         [KeyValuePair("Sterrato", "Sterrato")]
         public string TipoTerreno { get; set; }
+
+        [Display(Name = "Lunghezza (km)", Order = 4)]
+        [Filter(Name = "Lunghezza (m)", Order = 4, DontApplyFilterOnQuery = true)] 
+
+        public double Lunghezza { get; set; }
     }
 
     public class CampionatiUsersListaMetaData
@@ -40,11 +42,13 @@ namespace NeedForSpeed.Admin.UsersPage.SimulazionePage
         [Filter(Name = "Campionato", Order = 1, FilterCondition = FilterConditions.Contains)]
         public string Nome { get; set; }
 
-        [Display(Name = "Data Inizio", AutoGenerateFilter = false, Order = 2)]
+        [Display(Name = "Data Inizio", Order = 2)]
+        [Filter(Name = "Data Inizio", Order = 2)]
+
         [DisplayField(Format = "dd/MM/yyyy")]
         public DateTime DataInizio { get; set; }
 
-        [Display(Name = "Data Fine", AutoGenerateFilter = false, Order = 2)]
+        [Display(Name = "Data Fine", AutoGenerateFilter = false, Order = 3)]
         [DisplayField(Format = "dd/MM/yyyy")]
         public DateTime? DataFine { get; set; }
 

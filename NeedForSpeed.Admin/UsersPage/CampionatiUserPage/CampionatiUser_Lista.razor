@@ -10,7 +10,8 @@
 </div>
 
 <div class="div-white">
-    <SmartList Source="typeof(MainDbContext)"
+    <SmartList @ref="_smartList"
+               Source="typeof(MainDbContext)"
                Title="Campionati Disponibili"
                TEntity="CampionatiLista"
                MetaData="typeof(CampionatiUserListaMetaData)"
@@ -18,6 +19,7 @@
                PageSize="50"
                AllowExport="false"
                OnError="SmartListOnError"
+               OnSearching="OnSearching"
                DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
                SearchOnLoad="true"
                UseSession="false"
@@ -25,12 +27,43 @@
                EditColumn="true"
                IconEditCss="fas fa-eye fa-lg"
                IconEditTooltip="Visualizza"
-               NewButton="false" />
+               NewButton="false">
+        <ActionBar>
+            <div class="form-group">
+                <span class="font-weight-bold">Lunghezza:</span>
+                <select class="custom-select" value="@_operatoreDurata" @onchange="OnOperatoreChanged">
+                    <option value="gte">&gt;=</option>
+                    <option value="lte">&lt;=</option>
+                </select>
+            </div>
+        </ActionBar>
+    </SmartList>
 </div>
 
 @code
 {
     private MessageErrorPanel? _errorMessage;
+    private SmartList<CampionatiLista> _smartList;
+    private string _operatoreDurata = "gte";
+
+    private async Task OnOperatoreChanged(ChangeEventArgs e)
+    {
+        _operatoreDurata = e.Value?.ToString() ?? "gte";
+        if (_smartList != null)
+            await _smartList.Search();
+    }
+
+    private void OnSearching(SearchingEventArgs e)
+    {
+        var filtro = e.Filters.GetByPropName(nameof(CampionatiLista.Durata));
+
+        // filtro vuoto o non numerico: nessuna condizione, la lista mostra tutto
+        if (filtro?.Value == null || !int.TryParse(filtro.Value.ToString(), out int valore))
+            return;
+
+        var simbolo = _operatoreDurata == "lte" ? "<=" : ">=";
+        e.CustomFiltersWhere = $"x => x.{nameof(CampionatiLista.Durata)} {simbolo} {valore}";
+    }
 
     private void SmartListOnError(SmartError smartError)
     {

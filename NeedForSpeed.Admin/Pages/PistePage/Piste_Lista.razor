@@ -32,7 +32,6 @@
                IconEditTooltip="Modifica"
                NewButton="true">
         <ActionBar>
-
             <div class="form-group">
                 <span class="font-weight-bold">Lunghezza:</span>
                 <select class="custom-select" value="@_operatoreLunghezza" @onchange="OnOperatoreChanged">
@@ -40,8 +39,6 @@
                     <option value="lte">&lt;=</option>
                 </select>
             </div>
-
-           
         </ActionBar>
     </SmartList>
 </div>
@@ -51,12 +48,6 @@
     private MessageErrorPanel? _errorMessage;
     private SmartList<PisteLista> _smartList;
     private string _operatoreLunghezza = "gte";
-
-
-    private void SmartListOnError(SmartError smartError)
-    {
-        _ = smartError;
-    }
 
     private async Task OnOperatoreChanged(ChangeEventArgs e)
     {
@@ -76,4 +67,10 @@
         var simbolo = _operatoreLunghezza == "lte" ? "<=" : ">=";
         e.CustomFiltersWhere = $"x => x.{nameof(PisteLista.Lunghezza)} {simbolo} {valore}";
     }
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+
 }

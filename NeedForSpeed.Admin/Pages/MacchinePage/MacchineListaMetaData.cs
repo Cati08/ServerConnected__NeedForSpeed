@@ -39,7 +39,9 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [Display(Name = "Pilota", AutoGenerateFilter = false, Order = 4)]
         public string NominativoPilota { get; set; }
 
-        [Display(Name = "Scuderia", AutoGenerateFilter = false, Order = 5)]
+        [Display(Name = "Scuderia", Order = 5)]
+        [Filter(Name = "Pilota", Order = 5)]
+        [DropDownList(typeof(Scuderie), "Id", null, new[] { "Nome" }, AllowNullValue = true)]
         public string NomeScuderia { get; set; }
 
 
@@ -93,6 +95,11 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [Required(ErrorMessage = "Il pilota è obbligatorio")]
         [DropDownList(typeof(Piloti), "Id", null, new[] { "Nome", " ", "Cognome" }, AllowNullValue = false)]
         public Guid IdPilota { get; set; }
+
+        [Display(Name = "Scuderia", Order = 5)]
+        [Required(ErrorMessage = "La scuderia è obbligatoria")]
+        [DropDownList(typeof(Scuderie), "Id", null, new[] { "Nome" }, AllowNullValue = false)]
+        public string NomeScuderia { get; set; }
 
 
         [Display(Name = "Velocità (km/h)", Order = 7)]

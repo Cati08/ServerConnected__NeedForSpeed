@@ -7,18 +7,28 @@
 - [x] Inserire una **DropDownList** per la selezione del tipo di macchina.
 - [x] Rimuovere i filtri relativi a velocità, carburante e agli altri parametri tecnici.
 - [x] Aggiungere in `ModalitaNitro` una descrizione esplicativa del funzionamento del nitro, seguendo lo stesso approccio utilizzato per la partecipazione ai campionati in `MacchinePiste`.
+- [ ] Aggiungere all'interno del dettaglio la DropDownList delle scuderie (se si seleziona una certa scuderia si può selezionare soltanto i piloti appartenenti a quella scuderia, e viceversa)
+- [ ] Filtro della Scuderia con DropDownList
 
 ## 🏁 Piste
 - [x] Inserire una **DropDownList** per la selezione del tipo di terreno.
 - [x] Rimuovere il filtro relativo alla lunghezza della pista.
 - [x] Specificare le unità di misura dei valori visualizzati.
-- [ ] Filtri personalizzati (LUNGHEZZA > 500 || LUNGHEZZA <1650)
+- [x] Filtri personalizzati (LUNGHEZZA > 500 || LUNGHEZZA <1650)
 
 ## 👤 Piloti
 - [x] Aggiungere un sistema di **esperienza** per i piloti.
 - [x] Incrementare automaticamente l'esperienza totale dopo ogni gara o torneo.
 - [x] Incrementare automaticamente l'esperienza specifica di una pista dopo ogni corsa..
 - [x] Fare in modo che l'esperienza acquisita influisca sulle prestazioni delle macchine utilizzate dal pilota.
+- [ ] aggiungere alla SmartList e al dettaglio la Scuderia: se si modifica la scuderia di un pilota che guida una macchina, alla macchina viene tolto il pilota che la guida
+
+## Scuderie
+- [ ] evitare che si possano inserire piloti o Macchine appartenenti ad altre Scuderie
+- [ ] Aggiungere la colonna su SQL delle vittorie Singole
+- [ ] Aggiungere la colonna su SQL delle vittorie di Campionato
+- [ ] se un pilota appartenente a quella Scuderia vince una gara/campionato la relativa colonna aumenta di 1
+
 
 ## 🏆 Campionati
 - [x] Aggiungere una **DropDownList** per ciascun filtro disponibile, migliorando la selezione e la ricerca delle piste.
@@ -49,22 +59,20 @@
   - MacchineCampionati -> IscrizioniCampionati
 - [x] togliere i filtri inutili
 - [x] mettere le DropDownList nei filtri
+- [x] Mettere l'opzione di visualizzare 500, 100 o 1500 record (altrimenti il massimo è 100)
+- [ ] All'interno della pagina delle richieste utenti mettere, invece che il taste della modifica, 2 tasti, 1 spunta verde che accetta la richiesta di partecipazione e 1 croce rossa che rifiuta la richiesta.
 
 ## 👥 Users
 
 # Login
-- [ ] aggiungere un sistema di login
+- [x] aggiungere un sistema di login
 - [x] mettere DropDownList ai filtri delle pagine User 
 
 ## Simulazione
 - [x] Sistemare la logica della Simulazione
-- [x] I nomi dei campionati devono essere [Nome_Campionato (gg/MM/yyyy)]
+- [ ] Mettere i filtri relativi alla lunghezza (>=, <=) della pista allinterno della SmartForm
 
 
-
-
-
-sistemare la DropDownList con AllowNullValue=True -->Il Primo valore non me lo prende
 
 
 
