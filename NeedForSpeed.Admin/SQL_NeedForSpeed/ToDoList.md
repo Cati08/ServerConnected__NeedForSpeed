@@ -8,7 +8,7 @@
 - [x] Rimuovere i filtri relativi a velocità, carburante e agli altri parametri tecnici.
 - [x] Aggiungere in `ModalitaNitro` una descrizione esplicativa del funzionamento del nitro, seguendo lo stesso approccio utilizzato per la partecipazione ai campionati in `MacchinePiste`.
 - [ ] Aggiungere all'interno del dettaglio la DropDownList delle scuderie (se si seleziona una certa scuderia si può selezionare soltanto i piloti appartenenti a quella scuderia, e viceversa)
-- [ ] Filtro della Scuderia con DropDownList
+- [x] Filtro della Scuderia con DropDownList
 
 ## 🏁 Piste
 - [x] Inserire una **DropDownList** per la selezione del tipo di terreno.
@@ -28,6 +28,7 @@
 - [ ] Aggiungere la colonna su SQL delle vittorie Singole
 - [ ] Aggiungere la colonna su SQL delle vittorie di Campionato
 - [ ] se un pilota appartenente a quella Scuderia vince una gara/campionato la relativa colonna aumenta di 1
+- [ ] Mettere filtri delle vittorie
 
 
 ## 🏆 Campionati
@@ -36,21 +37,26 @@
 - [x] Modificare le frecce della relationalModal in modo che si distinguano( attraverso un titolo/ simbolo diversi)
 - [x] Sistemare il tasto esporta in modo che salvi anche le piste e le macchine che fanno parte dei campionati.
 - [x] Mettere una singola extention row con piste e macchine
+- [ ] Risolvere il problema del dettaglio che moltiplica le macchine in base a quante piste ci sono
 
 ## 🚘 MacchinePiste
 - [x] Aggiungere una **DropDownList** per tutti i filtri necessari.
 - [x] Rimuovere i filtri superflui o poco utili.
+- [ ] se possibile aggiungere una Extention Row come in /img
 
 ## 🔗 MacchineCampionati
 - [x] Spostare la sezione `MacchineCampionati` all'interno della sezione **Campionati**.
 - [x] Integrare in Campionati entrambe le `RelationalModal`:
   - Relazione con le **Piste**.
   - Relazione con le **Macchine**.
-- [ ] Implementare un sistema di richiesta di iscrizione ai campionati:
+- [x] Implementare un sistema di richiesta di iscrizione ai campionati:
   1. L'utente invia una richiesta di iscrizione a un campionato.
   2. La richiesta viene notificata all'amministratore.
   3. L'amministratore può decidere se **accettare o rifiutare** la richiesta.
   4. L'iscrizione viene confermata solamente dopo l'approvazione dell'amministratore.
+
+## RichiesteUtenti
+- [ ] sistemare la data inizio del campionato
 
 ---
 ## 🪵log
@@ -60,7 +66,7 @@
 - [x] togliere i filtri inutili
 - [x] mettere le DropDownList nei filtri
 - [x] Mettere l'opzione di visualizzare 500, 100 o 1500 record (altrimenti il massimo è 100)
-- [ ] All'interno della pagina delle richieste utenti mettere, invece che il taste della modifica, 2 tasti, 1 spunta verde che accetta la richiesta di partecipazione e 1 croce rossa che rifiuta la richiesta.
+- [x] All'interno della pagina delle richieste utenti mettere, invece che il taste della modifica, 2 tasti, 1 spunta verde che accetta la richiesta di partecipazione e 1 croce rossa che rifiuta la richiesta.
 
 ## 👥 Users
 
@@ -68,11 +74,20 @@
 - [x] aggiungere un sistema di login
 - [x] mettere DropDownList ai filtri delle pagine User 
 
+## Automobili
+- [ ] far vedere a che scuderia fa parte la macchina
+
+## Piloti
+- [ ] far vedere a che scuderia fa parte il Pilota
+
+## Campionati
+- [x] il filtro della durata fallo con <= >=
 ## Simulazione
 - [x] Sistemare la logica della Simulazione
-- [ ] Mettere i filtri relativi alla lunghezza (>=, <=) della pista allinterno della SmartForm
-
-
+- [x] Mettere i filtri relativi alla lunghezza (>=, <=) della pista allinterno della SmartForm
+- [x] Mettere il filtro della data nei campionati
+- [ ] evitare che uno stesso pilota possa gareggiare su una stessa gara/campionato su due auto diverse.
+- [ ] evitare che tutte le macchine che partecipano fanno parte della stessa scuderia
 
 
 
