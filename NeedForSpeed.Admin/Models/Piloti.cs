@@ -23,9 +23,17 @@ public partial class Piloti
 
     public int Esperienza { get; set; }
 
+    [Required]
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomeScuderia { get; set; }
+
     [InverseProperty("IdPilotaNavigation")]
     public virtual ICollection<Macchine> Macchine { get; set; } = new List<Macchine>();
 
     [InverseProperty("IdPilotaNavigation")]
     public virtual ICollection<PilotiPiste> PilotiPiste { get; set; } = new List<PilotiPiste>();
+
+    [InverseProperty("IdPilotaNavigation")]
+    public virtual ICollection<PilotiScuderie> PilotiScuderie { get; set; } = new List<PilotiScuderie>();
 }

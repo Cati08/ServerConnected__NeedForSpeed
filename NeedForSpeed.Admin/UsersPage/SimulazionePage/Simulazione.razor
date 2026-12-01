@@ -9,6 +9,8 @@
 
 @inject IDbContextFactory<MainDbContext> _dbFactory
 @inject ILogger<Simulazione> _logger
+@inject AuthenticationStateProvider _authProvider
+@inject NeedForSpeed.Admin.Classes.IscrizioniService _iscrizioni
 
 @* Error message *@
 <div class="mt-3">
@@ -511,6 +513,24 @@ else
             }
 
             _running = true;
+
+            // ---- richiesta di partecipazione: l'utente deve attendere l'approvazione dell'admin ----
+            // (l'amministratore non ha bisogno di approvazione)
+            var user = (await _authProvider.GetAuthenticationStateAsync()).User;
+            if (user.IsInRole("Utente")
+                && Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var idUtente))
+            {
+                var part = await _iscrizioni.RichiediPartecipazioneAsync(
+                    idUtente, _selCars, _campionato ? _selCampionato : null);
+
+                if (!part.PuoAvviare)
+                {
+                    _ran = false;
+                    _errorMessage?.Show(part.Message);
+                    return;
+                }
+            }
+
             _esitoSalvataggio = "";
             _dataEsecuzione = _dataSimulazione.Date;
 

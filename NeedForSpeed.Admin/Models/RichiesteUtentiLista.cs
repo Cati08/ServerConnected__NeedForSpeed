@@ -13,6 +13,7 @@ public partial class RichiesteUtentiLista
 {
     public Guid Id { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomeMacchina { get; set; }
@@ -30,4 +31,6 @@ public partial class RichiesteUtentiLista
     public DateTime? DataCampionato { get; set; }
 
     public DateTime DataRichiesta { get; set; }
+
+    public bool? Esito { get; set; }
 }

@@ -12,6 +12,9 @@
 @inject IDbContextFactory<MainDbContext> _dbFactory
 @inject NavigationManager _navigationManager
 @inject ILogger<CampionatiUser_Dettaglio> _logger
+@inject AuthenticationStateProvider _authProvider
+@inject NeedForSpeed.Admin.Classes.IscrizioniService _iscrizioni
+@inject Blazorise.INotificationService _notificationService
 
 @* Anteprima in modal (ModalPreview = true) => EmptyLayout, pagina intera => UserLayout *@
 <LayoutView Layout="@(ModalPreview ? typeof(EmptyLayout) : typeof(UserLayout))">
@@ -122,6 +125,48 @@
                             </ul>
                         }
                     </div>
+
+                    @* Richiesta di iscrizione: diventa effettiva solo dopo l'approvazione dell'amministratore *@
+                    @if (!ModalPreview && _puoRichiedere)
+                    {
+                        <div class="div-white mt-3 mb-3">
+                            <h5 class="font-weight-bold border-bottom pb-2">Richiesta di iscrizione</h5>
+
+                            @if (_macchineInAttesa.Count > 0)
+                            {
+                                <div class="alert alert-info">
+                                    <i class="fas fa-hourglass-half mr-2"></i>
+                                    In attesa di approvazione: <b>@string.Join(", ", _macchineInAttesa)</b>
+                                </div>
+                            }
+
+                            @if (_macchineDisponibili.Count == 0)
+                            {
+                                <div class="text-muted">Nessuna macchina disponibile per una nuova richiesta.</div>
+                            }
+                            else
+                            {
+                                <div class="form-group">
+                                    <label for="macchinaRichiesta" class="font-weight-bold">Macchina</label>
+                                    <select id="macchinaRichiesta" class="custom-select" @bind="_macchinaSelezionata">
+                                        <option value="@Guid.Empty">-- Seleziona una macchina --</option>
+                                        @foreach (var m in _macchineDisponibili)
+                                        {
+                                            <option value="@m.Id">@m.Nome</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <button type="button"
+                                        class="btn btn-success"
+                                        disabled="@(_macchinaSelezionata == Guid.Empty || _invioInCorso)"
+                                        @onclick="InviaRichiesta">
+                                    <i class="fas fa-paper-plane mr-2"></i>
+                                    Invia richiesta di iscrizione
+                                </button>
+                            }
+                        </div>
+                    }
                 }
 
             </div>
@@ -150,6 +195,14 @@
     private List<string> _macchine = new();
 
     private ISmartForm _smartForm;
+
+    // Richiesta di iscrizione
+    private bool _puoRichiedere;
+    private bool _invioInCorso;
+    private Guid _idUtente;
+    private Guid _macchinaSelezionata = Guid.Empty;
+    private List<Macchine> _macchineDisponibili = new();
+    private List<string> _macchineInAttesa = new();
 
     protected override void OnInitialized()
     {
@@ -196,6 +249,9 @@
                     .ToList();
             }
 
+            if (_item != null)
+                await CaricaRichiestaAsync();
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -203,6 +259,77 @@
             string error = "Errore imprevisto. Contattare un amministratore!";
             _errorMessage.Show(error);
             _logger.LogError(ex, error);
+        }
+    }
+
+    // Solo gli utenti (non l'admin) possono inviare richieste di iscrizione
+    private async Task CaricaRichiestaAsync()
+    {
+        var user = (await _authProvider.GetAuthenticationStateAsync()).User;
+
+        _puoRichiedere = user.IsInRole("Utente")
+            && Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out _idUtente);
+
+        if (!_puoRichiedere)
+            return;
+
+        // DbContext dedicato: quello della pagina è già usato dal SmartForm
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        Guid idCampionato = _item.Id;
+
+        var inAttesa = await db.Set<RichiesteUtenti>()
+            .AsNoTracking()
+            .Where(x => x.IdUtente == _idUtente && x.IdCampionato == idCampionato && x.Esito == null)
+            .Select(x => new { x.IdMacchina, Nome = x.IdMacchinaNavigation.Nome })
+            .ToListAsync();
+
+        _macchineInAttesa = inAttesa.Select(x => x.Nome ?? string.Empty).OrderBy(x => x).ToList();
+
+        var escluse = (await db.Set<MacchineCampionati>()
+                .AsNoTracking()
+                .Where(x => x.IdCampionato == idCampionato)
+                .Select(x => x.IdMacchina)
+                .Distinct()
+                .ToListAsync())
+            .Concat(inAttesa.Select(x => x.IdMacchina))
+            .ToHashSet();
+
+        _macchineDisponibili = (await db.Set<Macchine>().AsNoTracking().ToListAsync())
+            .Where(x => !escluse.Contains(x.Id))
+            .OrderBy(x => x.Nome)
+            .ToList();
+
+        _macchinaSelezionata = Guid.Empty;
+    }
+
+    private async Task InviaRichiesta()
+    {
+        if (_invioInCorso || _macchinaSelezionata == Guid.Empty || _item == null)
+            return;
+
+        _invioInCorso = true;
+
+        try
+        {
+            var esito = await _iscrizioni.InviaRichiestaAsync(_idUtente, _macchinaSelezionata, _item.Id);
+
+            if (esito.Ok)
+                await _notificationService.Success(esito.Message, options: e => e.IntervalBeforeClose = 4000);
+            else
+                _errorMessage.Show(esito.Message);
+
+            await CaricaRichiestaAsync();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+        finally
+        {
+            _invioInCorso = false;
+            StateHasChanged();
         }
     }
 

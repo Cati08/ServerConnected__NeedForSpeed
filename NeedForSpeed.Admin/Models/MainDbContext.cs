@@ -33,6 +33,10 @@ public partial class MainDbContext : DbContext
 
     public virtual DbSet<MacchinePisteLista> MacchinePisteLista { get; set; }
 
+    public virtual DbSet<MacchineScuderie> MacchineScuderie { get; set; }
+
+    public virtual DbSet<MacchineScuderieLista> MacchineScuderieLista { get; set; }
+
     public virtual DbSet<Piloti> Piloti { get; set; }
 
     public virtual DbSet<PilotiLista> PilotiLista { get; set; }
@@ -41,6 +45,10 @@ public partial class MainDbContext : DbContext
 
     public virtual DbSet<PilotiPisteLista> PilotiPisteLista { get; set; }
 
+    public virtual DbSet<PilotiScuderie> PilotiScuderie { get; set; }
+
+    public virtual DbSet<PilotiScuderieLista> PilotiScuderieLista { get; set; }
+
     public virtual DbSet<Piste> Piste { get; set; }
 
     public virtual DbSet<PisteLista> PisteLista { get; set; }
@@ -48,6 +56,10 @@ public partial class MainDbContext : DbContext
     public virtual DbSet<RichiesteUtenti> RichiesteUtenti { get; set; }
 
     public virtual DbSet<RichiesteUtentiLista> RichiesteUtentiLista { get; set; }
+
+    public virtual DbSet<Scuderie> Scuderie { get; set; }
+
+    public virtual DbSet<ScuderieLista> ScuderieLista { get; set; }
 
     public virtual DbSet<Utenti> Utenti { get; set; }
 
@@ -159,11 +171,32 @@ public partial class MainDbContext : DbContext
             entity.ToView("MacchinePisteLista");
         });
 
+        modelBuilder.Entity<MacchineScuderie>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Macchine__3214EC079DD73EDF");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+
+            entity.HasOne(d => d.IdMacchinaNavigation).WithMany(p => p.MacchineScuderie)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__MacchineS__IdMac__2630A1B7");
+
+            entity.HasOne(d => d.IdScuderiaNavigation).WithMany(p => p.MacchineScuderie)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__MacchineS__IdScu__2724C5F0");
+        });
+
+        modelBuilder.Entity<MacchineScuderieLista>(entity =>
+        {
+            entity.ToView("MacchineScuderieLista");
+        });
+
         modelBuilder.Entity<Piloti>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Piloti__3214EC072C0BF62D");
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.NomeScuderia).HasDefaultValueSql("('Scuderia1')");
         });
 
         modelBuilder.Entity<PilotiLista>(entity =>
@@ -189,6 +222,26 @@ public partial class MainDbContext : DbContext
         modelBuilder.Entity<PilotiPisteLista>(entity =>
         {
             entity.ToView("PilotiPisteLista");
+        });
+
+        modelBuilder.Entity<PilotiScuderie>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__PilotiSc__3214EC07CC67F04D");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+
+            entity.HasOne(d => d.IdPilotaNavigation).WithMany(p => p.PilotiScuderie)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__PilotiScu__IdPil__216BEC9A");
+
+            entity.HasOne(d => d.IdScuderiaNavigation).WithMany(p => p.PilotiScuderie)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__PilotiScu__IdScu__226010D3");
+        });
+
+        modelBuilder.Entity<PilotiScuderieLista>(entity =>
+        {
+            entity.ToView("PilotiScuderieLista");
         });
 
         modelBuilder.Entity<Piste>(entity =>
@@ -223,6 +276,18 @@ public partial class MainDbContext : DbContext
         modelBuilder.Entity<RichiesteUtentiLista>(entity =>
         {
             entity.ToView("RichiesteUtentiLista");
+        });
+
+        modelBuilder.Entity<Scuderie>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Scuderie__3214EC07448CD780");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+        });
+
+        modelBuilder.Entity<ScuderieLista>(entity =>
+        {
+            entity.ToView("ScuderieLista");
         });
 
         modelBuilder.Entity<Utenti>(entity =>

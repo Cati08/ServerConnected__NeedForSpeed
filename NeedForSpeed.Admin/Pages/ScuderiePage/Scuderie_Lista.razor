@@ -1,0 +1,491 @@
+﻿@page "/scuderie"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+@using NeedForSpeed.Admin.Classes
+@using System.IO
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<Scuderie_Lista> _logger
+@inject IJSRuntime _jsRuntime
+@inject Blazorise.INotificationService _notificationService
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Scuderie"
+               TEntity="ScuderieLista"
+               MetaData="typeof(ScuderieListaMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="false"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(ScuderieLista.Nome) + " ASC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="scuderie"
+               EditColumn="true"
+               IconEditTooltip="Modifica"
+               NewButton="true"
+               CustomColumns='new CustomColumn<ScuderieLista>[] { new ("", _showMoreInfoColumn, 10) }'
+               ExtensionRow="new ExtensionRow<ScuderieLista>(_infoRow)">
+        @* Visualizzazione del tasto esporta con logiche custom *@
+        <ActionBar>
+            <button @onclick="(() => _smartModalExport.Open())"
+                    type="button"
+                    class="btn btn-120 btn-success mr-3"
+                    disabled="@_exporting">
+                <i class="fas fa-file-export fa-lg mr-2"></i>
+                Esporta
+            </button>
+        </ActionBar>
+    </SmartList>
+</div>
+
+@* Modal per l'esportazione dei dati *@
+<SmartModal @ref="_smartModalExport" ModalTitle="Esporta dati" ModalSize="Blazorise.ModalSize.Small">
+    <ModalBodyRF>
+        <div>
+            Esportazione di tutte le scuderie con i relativi piloti e macchine (Excel o CSV)
+        </div>
+    </ModalBodyRF>
+    <ModalFooterRF>
+        <button @onclick='(() => _smartModalExport.Close())' type="button" class="btn btn-100 btn-secondary">
+            Annulla
+        </button>
+        <button @onclick="DownloadCsv" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-csv fa-lg mr-2"></i>
+            Esporta CSV
+        </button>
+        <button @onclick="DownloadExcel" type="button" class="btn w-auto btn-100 btn-success" disabled="@_exporting">
+            <i class="fas fa-file-excel fa-lg mr-2"></i>
+            Esporta Excel
+        </button>
+    </ModalFooterRF>
+</SmartModal>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+
+    #region Esporta Excel
+
+    private SmartModal _smartModalExport;
+    private bool _exporting;
+
+    // Carica da DB tutte le scuderie con piloti e macchine (un DbContext dedicato)
+    private async Task<List<NeedForSpeed.Admin.Models.Scuderie>> GetScuderieExcel()
+    {
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            return await db.Set<NeedForSpeed.Admin.Models.Scuderie>()
+                .AsNoTracking()
+                .Include(x => x.PilotiScuderie)
+                    .ThenInclude(ps => ps.IdPilotaNavigation)
+                .Include(x => x.MacchineScuderie)
+                    .ThenInclude(ms => ms.IdMacchinaNavigation)
+                .OrderBy(x => x.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento delle scuderie per l'export Excel");
+            _errorMessage?.Show("Errore nel caricamento dei dati per l'esportazione");
+            return null;
+        }
+    }
+
+    private async Task DownloadExcel()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del documento excel in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var scuderie = await GetScuderieExcel();
+
+            if (scuderie == null)
+                return;
+
+            using (MemoryStream mem = new())
+            {
+                using (var xls = new ExcelCreator())
+                {
+                    xls.Create(mem);
+                    xls.StyleExcel();
+
+                    xls.AddSheet("Scuderie");
+
+                    xls.AddHeaderFromList(new()
+                    {
+                        "Scuderia",
+                        "Elemento",
+                        "Nome",
+                        "Cognome",
+                        "Esperienza",
+                        "Tipo",
+                        "Velocità"
+                    });
+
+                    foreach (var scuderia in scuderie)
+                    {
+                        // SCUDERIA: riga di riepilogo evidenziata
+                        xls.NewRow();
+                        xls.AddCell(scuderia.Nome ?? string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddCell(string.Empty, 2);
+                        xls.AddRow();
+
+                        // Piloti della scuderia
+                        foreach (var ps in scuderia.PilotiScuderie
+                                     .OrderBy(x => x.IdPilotaNavigation?.Cognome)
+                                     .ThenBy(x => x.IdPilotaNavigation?.Nome))
+                        {
+                            xls.NewRow();
+                            xls.AddCell(scuderia.Nome ?? string.Empty);
+                            xls.AddCell("Pilota");
+                            xls.AddCell(ps.IdPilotaNavigation?.Nome ?? string.Empty);
+                            xls.AddCell(ps.IdPilotaNavigation?.Cognome ?? string.Empty);
+                            xls.AddCell(ps.IdPilotaNavigation?.Esperienza.ToString() ?? string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddRow();
+                        }
+
+                        // Macchine della scuderia
+                        foreach (var ms in scuderia.MacchineScuderie.OrderBy(x => x.IdMacchinaNavigation?.Nome))
+                        {
+                            xls.NewRow();
+                            xls.AddCell(scuderia.Nome ?? string.Empty);
+                            xls.AddCell("Macchina");
+                            xls.AddCell(ms.IdMacchinaNavigation?.Nome ?? string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddCell(string.Empty);
+                            xls.AddCell(ms.IdMacchinaNavigation?.Tipo ?? string.Empty);
+                            xls.AddCell(ms.IdMacchinaNavigation?.Velocita.ToString() ?? string.Empty);
+                            xls.AddRow();
+                        }
+                    }
+
+                    xls.AddTable(tableName: "ScuderieTable", tableStyle: "None");
+                    xls.ApplyAutoWidth();
+                }
+
+                string fileName = $"Export_Scuderie_{DateTime.Now:yyyy-MM-dd HH:mm}.xlsx";
+
+                mem.Position = 0;
+                await _jsRuntime.InvokeVoidAsync(
+                    "sdb.downloadFile",
+                    fileName,
+                    Convert.ToBase64String(mem.ToArray()));
+            }
+
+            await _notificationService.Success(
+                "Documento excel pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export Excel delle scuderie");
+            _errorMessage?.Show("Errore durante la creazione del documento excel");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    // Esportazione CSV (separatore ";" e UTF-8 con BOM: si apre correttamente in Excel italiano)
+    private async Task DownloadCsv()
+    {
+        if (_exporting)
+            return;
+
+        _exporting = true;
+
+        try
+        {
+            await _notificationService.Success(
+                "Preparazione del file CSV in corso...",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            await Task.Delay(1);
+            StateHasChanged();
+
+            var scuderie = await GetScuderieExcel();
+
+            if (scuderie == null)
+                return;
+
+            const string sep = ";";
+
+            static string Csv(string? value)
+            {
+                value ??= string.Empty;
+
+                // Protezione da formule (CSV injection) quando il file viene aperto in Excel
+                if (value.Length > 0 && "=+-@".Contains(value[0]) && !decimal.TryParse(value, out _))
+                    value = "'" + value;
+
+                return value.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0
+                    ? "\"" + value.Replace("\"", "\"\"") + "\""
+                    : value;
+            }
+
+            var sb = new System.Text.StringBuilder();
+
+            sb.AppendLine(string.Join(sep, new[]
+            {
+                "Scuderia", "Elemento", "Nome", "Cognome", "Esperienza", "Tipo", "Velocità"
+            }));
+
+            foreach (var scuderia in scuderie)
+            {
+                var piloti = scuderia.PilotiScuderie
+                    .OrderBy(x => x.IdPilotaNavigation?.Cognome)
+                    .ThenBy(x => x.IdPilotaNavigation?.Nome)
+                    .ToList();
+
+                var macchine = scuderia.MacchineScuderie
+                    .OrderBy(x => x.IdMacchinaNavigation?.Nome)
+                    .ToList();
+
+                // Scuderia senza piloti né macchine: la esporto comunque con una riga
+                if (piloti.Count == 0 && macchine.Count == 0)
+                {
+                    sb.AppendLine(string.Join(sep, new[] { Csv(scuderia.Nome), "", "", "", "", "", "" }));
+                    continue;
+                }
+
+                foreach (var ps in piloti)
+                {
+                    sb.AppendLine(string.Join(sep, new[]
+                    {
+                        Csv(scuderia.Nome),
+                        "Pilota",
+                        Csv(ps.IdPilotaNavigation?.Nome),
+                        Csv(ps.IdPilotaNavigation?.Cognome),
+                        ps.IdPilotaNavigation?.Esperienza.ToString() ?? string.Empty,
+                        "",
+                        ""
+                    }));
+                }
+
+                foreach (var ms in macchine)
+                {
+                    sb.AppendLine(string.Join(sep, new[]
+                    {
+                        Csv(scuderia.Nome),
+                        "Macchina",
+                        Csv(ms.IdMacchinaNavigation?.Nome),
+                        "",
+                        "",
+                        Csv(ms.IdMacchinaNavigation?.Tipo),
+                        ms.IdMacchinaNavigation?.Velocita.ToString() ?? string.Empty
+                    }));
+                }
+            }
+
+            // UTF-8 con BOM, altrimenti Excel rovina le lettere accentate
+            var bytes = new System.Text.UTF8Encoding(true).GetPreamble()
+                .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
+                .ToArray();
+
+            string fileName = $"Export_Scuderie_{DateTime.Now:yyyy-MM-dd HH:mm}.csv";
+
+            await _jsRuntime.InvokeVoidAsync(
+                "sdb.downloadFile",
+                fileName,
+                Convert.ToBase64String(bytes));
+
+            await _notificationService.Success(
+                "File CSV pronto",
+                options: e => e.IntervalBeforeClose = 3000);
+
+            _smartModalExport.Close();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore durante l'export CSV delle scuderie");
+            _errorMessage?.Show("Errore durante la creazione del file CSV");
+        }
+        finally
+        {
+            _exporting = false;
+            StateHasChanged();
+        }
+    }
+
+    #endregion Esporta Excel
+
+    #region Piloti e macchine della scuderia (riga espandibile)
+
+    // Unica colonna con la freccia per aprire/chiudere la riga (piloti + macchine)
+    private RenderFragment<ScuderieLista> _showMoreInfoColumn => (context) => (__builder) =>
+    {
+        if (context.ShowMoreInfo)
+        {
+            <button @onclick=@((e) => { context.ShowMoreInfo = false; StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi piloti e macchine"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { context.ShowMoreInfo = true; await LoadDettaglioAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra piloti e macchine"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // Unica riga espansa con i piloti (a sinistra) E le macchine (a destra) della scuderia
+    private RenderFragment<ScuderieLista> _infoRow => (context) => (__builder) =>
+    {
+        @if (context.ShowMoreInfo)
+        {
+            //Senza questo guard dava eccezione per lista nulla (caricamento async)
+            @if (context.PilotiList == null || context.MacchineList == null)
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto pb-2" style="background-color: #e9ecef">
+                            <div class="row">
+
+                                @* Piloti (a sinistra) *@
+                                <div class="col-12 col-lg-6">
+                                    <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Piloti della scuderia</h4>
+
+                                    @if (context.PilotiList.Count == 0)
+                                    {
+                                        <div class="text-muted mb-3">Nessun pilota associato.</div>
+                                    }
+                                    else
+                                    {
+                                        <table class="table table-sm mb-3">
+                                            <thead>
+                                                <tr>
+                                                    <th>Nome</th>
+                                                    <th>Cognome</th>
+                                                    <th>Esperienza</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var ps in context.PilotiList)
+                                                {
+                                                    <tr>
+                                                        <td>@ps.IdPilotaNavigation?.Nome</td>
+                                                        <td>@ps.IdPilotaNavigation?.Cognome</td>
+                                                        <td>@ps.IdPilotaNavigation?.Esperienza</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                </div>
+
+                                @* Macchine (a destra) *@
+                                <div class="col-12 col-lg-6">
+                                    <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Macchine della scuderia</h4>
+
+                                    @if (context.MacchineList.Count == 0)
+                                    {
+                                        <div class="text-muted mb-3">Nessuna macchina associata.</div>
+                                    }
+                                    else
+                                    {
+                                        <table class="table table-sm mb-3">
+                                            <thead>
+                                                <tr>
+                                                    <th>Nome</th>
+                                                    <th>Tipo</th>
+                                                    <th>Velocità</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var ms in context.MacchineList)
+                                                {
+                                                    <tr>
+                                                        <td>@ms.IdMacchinaNavigation?.Nome</td>
+                                                        <td>@ms.IdMacchinaNavigation?.Tipo</td>
+                                                        <td>@ms.IdMacchinaNavigation?.Velocita</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                </div>
+
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Caricamento asincrono di piloti e macchine (una sola volta per riga). Un DbContext per chiamata:
+    // più righe possono essere aperte in rapida successione e un DbContext non ammette query parallele.
+    private async Task LoadDettaglioAsync(ScuderieLista context)
+    {
+        if (context.PilotiList != null && context.MacchineList != null)
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            context.PilotiList = await db.Set<PilotiScuderie>()
+                .AsNoTracking()
+                .Include(x => x.IdPilotaNavigation)
+                .Where(x => x.IdScuderia == context.Id)
+                .OrderBy(x => x.IdPilotaNavigation.Cognome)
+                .ThenBy(x => x.IdPilotaNavigation.Nome)
+                .ToListAsync();
+
+            context.MacchineList = await db.Set<MacchineScuderie>()
+                .AsNoTracking()
+                .Include(x => x.IdMacchinaNavigation)
+                .Where(x => x.IdScuderia == context.Id)
+                .OrderBy(x => x.IdMacchinaNavigation.Nome)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento di piloti e macchine della scuderia {ScuderiaId}", context.Id);
+            _errorMessage?.Show("Errore nel caricamento di piloti e macchine");
+            context.PilotiList = null;
+            context.MacchineList = null;
+            context.ShowMoreInfo = false;
+        }
+    }
+
+    #endregion Piloti e macchine della scuderia (riga espandibile)
+}

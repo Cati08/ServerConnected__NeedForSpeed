@@ -6,7 +6,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace NeedForSpeed.Admin.Pages.RichiesteDiPartecipazionePage
+namespace NeedForSpeed.Admin.Pages.RichiesteUtentiPage
 {
     /// <summary>
     /// <see cref="RichiesteUtentiLista"/>
@@ -43,7 +43,24 @@ namespace NeedForSpeed.Admin.Pages.RichiesteDiPartecipazionePage
 
         [Display(Name = "Data richiesta", Order = 6)]
         [Filter(Name = "Data richiesta", Order = 6)]
-        [DisplayField(Format = "dd/MM/yyyy")]
-        public DateTime DataInizio { get; set; }
+        //[DisplayField(Format = "dd/MM/yyyy")]
+        [DisplayField(Format = "dd/MM/yyyy HH:mm:ss")]
+        public DateTime DataRichiesta { get; set; }
+
+
+        [Display(Name = "Esito", AutoGenerateFilter = false, Order = 7)]
+        [Icon(Id = 0, CssClass = ConfigStatic.CssIcon_Croce)]
+        [Icon(Id = 1, CssClass = ConfigStatic.CssIcon_Spunta)]
+        [Icon(Id = 2, CssClass = "far fa-bell")]
+        [ReplaceValue("False", 0)]
+        [ReplaceValue("True", 1)]
+        [ReplaceValue("", 2)]
+        public bool? Esito { get; set; }
+
+
+
     }
 }
+/*
+ 
+ */

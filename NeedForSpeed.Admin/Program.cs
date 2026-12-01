@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NeedForSpeed.Admin.Auth;
+using NeedForSpeed.Admin.Classes;
 using NeedForSpeed.Admin.Models;
 using SmartDynamicBlazor.Services;
 
@@ -96,6 +97,10 @@ public class Program
         builder.Services.AddScoped<CustomAuthStateProvider>();
         builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthStateProvider>());
         builder.Services.AddScoped<AuthService>();
+
+
+        // Richieste di iscrizione ai campionati (invio utente, accetta/rifiuta admin)
+        builder.Services.AddScoped<IscrizioniService>();
 
         // Policy per gestire l'accesso a tutto il portale: basta aver fatto il login.
         // Il controllo sul ruolo (Admin / Utente) è nelle singole pagine con [Authorize(Roles = "...")].

@@ -1,0 +1,311 @@
+﻿@page "/scuderie/new"
+@page "/scuderie/{PrimaryKeysParam}"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject ILogger<Scuderie_Dettaglio> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @* Tasto indietro *@
+        <i class="fas fa-chevron-left fa-lg text-primary pointer mr-2" @onclick="Back"></i>
+
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2">Nuova scuderia</div>
+            }
+            else
+            {
+                <div class="page-title ml-2">
+                    <b>Modifica scuderia - @_item?.Nome</b>
+                </div>
+
+                <div class="vertical-divider" />
+
+                <Blazorise.Bootstrap.Switch TValue="bool"
+                                            Checked="@(!_isDisabled)"
+                                            CheckedChanged="@((e) => _isDisabled = !e)"
+                                            Size="Blazorise.Size.Medium">
+                    @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                </Blazorise.Bootstrap.Switch>
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="NeedForSpeed.Admin.Models.Scuderie"
+                               @bind-Entity="_item"
+                               MetaData="typeof(ScuderieDettaglioMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@_isDisabled">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare la scuderia?"
+                                     IsDisabled="@_isDisabled"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare la scuderia?<br />Questa azione non è reversibile.
+                            <br /><i class="mt-2">I piloti e le macchine associati vengono tolti dalla scuderia ma restano nei rispettivi elenchi.</i>
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string PrimaryKeysParam { get; set; }
+
+    private MainDbContext _dbContext { get; set; }
+
+    private PrimaryKeysClass _primaryKeysClass;
+    private MessageErrorPanel _errorMessage;
+    private const string _urlBase = "scuderie";
+    private string _urlPaginaLista => $"{_urlBase}{_primaryKeysClass?.QueryParameters}";
+
+    private bool? _itemFound = null;
+    private bool _isDisabled = true;
+
+    private bool _isNew => String.IsNullOrEmpty(PrimaryKeysParam);
+
+    private NeedForSpeed.Admin.Models.Scuderie? _item;
+
+    private ISmartForm _smartForm;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            if (_isNew)
+            {
+                //
+                // Nuovo
+                //
+                _item = new NeedForSpeed.Admin.Models.Scuderie
+                {
+                    Id = Guid.NewGuid()
+                };
+
+                // abilito la modifica di default
+                _isDisabled = false;
+            }
+            else
+            {
+                _primaryKeysClass = new PrimaryKeysClass(typeof(NeedForSpeed.Admin.Models.Scuderie), PrimaryKeysParam);
+
+                if (Guid.TryParse(_primaryKeysClass.KeyValuePairs.First().Value, out Guid id))
+                {
+                    // NB: niente AsNoTracking, altrimenti la RelationalModal vede piloti e macchine come nuovi (ADD)
+                    _item = await _dbContext.Set<NeedForSpeed.Admin.Models.Scuderie>()
+                        .Include(x => x.PilotiScuderie)
+                            .ThenInclude(ps => ps.IdPilotaNavigation)
+                        .Include(x => x.MacchineScuderie)
+                            .ThenInclude(ms => ms.IdMacchinaNavigation)
+                        .Where(x => x.Id == id)
+                        .FirstOrDefaultAsync();
+                }
+            }
+
+            _itemFound = _item != null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            // Pulisco gli errori prima di salvare
+            _errorMessage.Clear();
+
+            // Validazione
+            bool isValid = _smartForm.IsValid();
+
+            // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
+            if (isValid)
+            {
+                if (_isNew)
+                    _dbContext.Set<NeedForSpeed.Admin.Models.Scuderie>().Add(_item);
+                // se esistente l'entità è già tracciata: SaveChanges salva solo ciò che è cambiato
+
+                // Salvo il record sul DB
+                // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+                _dbContext.SaveChanges();
+
+                // Aggiorno le primary Keys in modo da dire alla LISTA che il record è stato aggiunto cambiato
+                _primaryKeysClass = new(typeof(NeedForSpeed.Admin.Models.Scuderie), _item, _isNew);
+            }
+            return isValid;
+        }
+        catch (DbUpdateConcurrencyException ex) //Concurrency https://docs.microsoft.com/en-us/ef/core/saving/concurrency
+        {
+            _errorMessage?.Show("La scuderia è stata modificata o eliminata da un altro utente mentre la stavi modificando. Ricarica la pagina e ripeti le modifiche.");
+            _logger.LogError(ex, "Errore di concorrenza nel salvataggio della scuderia {ScuderiaId}", _item?.Id);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            _errorMessage?.Show(MessaggioErroreDb(ex));
+            _logger.LogError(ex, "Errore DB nel salvataggio della scuderia {ScuderiaId}", _item?.Id);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _errorMessage?.Show("Non è stato possibile salvare la scuderia. Riprova; se il problema persiste contatta un amministratore.");
+            _logger.LogError(ex, "Errore imprevisto nel salvataggio della scuderia {ScuderiaId}", _item?.Id);
+            return false;
+        }
+    }
+
+    // Traduce gli errori del database in messaggi comprensibili (il dettaglio tecnico resta solo nel log)
+    private static string MessaggioErroreDb(DbUpdateException ex)
+    {
+        string dettaglio = ex.InnerException?.Message ?? ex.Message;
+
+        bool Contiene(string testo) => dettaglio.Contains(testo, StringComparison.OrdinalIgnoreCase);
+
+        if (Contiene("duplicate key") || Contiene("UNIQUE"))
+            return "Esiste già una scuderia con questo nome. Scegli un nome diverso.";
+
+        if (Contiene("FOREIGN KEY") || Contiene("REFERENCE constraint"))
+            return "Non è possibile salvare perché uno dei dati collegati (ad esempio un pilota o una macchina) non esiste più o è in uso altrove. Ricarica la pagina e riprova.";
+
+        if (Contiene("truncated"))
+            return "Uno dei testi inseriti è troppo lungo. Accorcialo e riprova.";
+
+        return "Non è stato possibile salvare la scuderia. Riprova; se il problema persiste contatta un amministratore.";
+    }
+
+    // Conferma Salvataggio
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlPaginaLista);
+    }
+
+    // Applica Modifiche
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+
+            if (_isNew)
+                _navigationManager.NavigateTo($"{_urlBase}/{_primaryKeysClass.PrimaryKeysWithoutState}");
+        }
+    }
+
+    // Navigazione
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlBase);
+    }
+
+    // Rimozione
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null)
+                return;
+
+            // Piloti e macchine NON vengono eliminati: si eliminano solo i collegamenti con la scuderia
+            var pilotiCollegati = _dbContext.Set<PilotiScuderie>()
+                .Where(x => x.IdScuderia == _item.Id)
+                .ToList();
+
+            var macchineCollegate = _dbContext.Set<MacchineScuderie>()
+                .Where(x => x.IdScuderia == _item.Id)
+                .ToList();
+
+            _dbContext.Set<PilotiScuderie>().RemoveRange(pilotiCollegati);
+            _dbContext.Set<MacchineScuderie>().RemoveRange(macchineCollegate);
+            _dbContext.Set<NeedForSpeed.Admin.Models.Scuderie>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _primaryKeysClass?.SetAsDeleted();
+            _navigationManager.NavigateTo(_urlPaginaLista);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione della scuderia.";
+
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione della scuderia {ScuderiaId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext.Dispose();
+    }
+}

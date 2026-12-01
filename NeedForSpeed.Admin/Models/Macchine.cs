@@ -8,12 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace NeedForSpeed.Admin.Models;
 
+[Index("Nome", Name = "UQ_Macchine_Nome", IsUnique = true)]
 public partial class Macchine
 {
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Nome { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Tipo { get; set; }
@@ -52,6 +55,9 @@ public partial class Macchine
 
     [InverseProperty("IdMacchinaNavigation")]
     public virtual ICollection<MacchinePiste> MacchinePiste { get; set; } = new List<MacchinePiste>();
+
+    [InverseProperty("IdMacchinaNavigation")]
+    public virtual ICollection<MacchineScuderie> MacchineScuderie { get; set; } = new List<MacchineScuderie>();
 
     [InverseProperty("IdMacchinaNavigation")]
     public virtual ICollection<RichiesteUtenti> RichiesteUtenti { get; set; } = new List<RichiesteUtenti>();

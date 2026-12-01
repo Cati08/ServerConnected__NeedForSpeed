@@ -35,6 +35,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[MacchineScuderie]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[Piloti]",
          "ObjectType": 0
       },
@@ -43,11 +47,19 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[PilotiScuderie]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[Piste]",
          "ObjectType": 0
       },
       {
          "Name": "[dbo].[RichiesteUtenti]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Scuderie]",
          "ObjectType": 0
       },
       {
@@ -75,6 +87,10 @@
          "ObjectType": 3
       },
       {
+         "Name": "[dbo].[MacchineScuderieLista]",
+         "ObjectType": 3
+      },
+      {
          "Name": "[dbo].[PilotiLista]",
          "ObjectType": 3
       },
@@ -83,11 +99,19 @@
          "ObjectType": 3
       },
       {
+         "Name": "[dbo].[PilotiScuderieLista]",
+         "ObjectType": 3
+      },
+      {
          "Name": "[dbo].[PisteLista]",
          "ObjectType": 3
       },
       {
          "Name": "[dbo].[RichiesteUtentiLista]",
+         "ObjectType": 3
+      },
+      {
+         "Name": "[dbo].[ScuderieLista]",
          "ObjectType": 3
       },
       {

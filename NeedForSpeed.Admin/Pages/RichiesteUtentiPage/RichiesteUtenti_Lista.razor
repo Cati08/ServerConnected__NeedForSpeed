@@ -1,0 +1,112 @@
+﻿@page "/richiesteutenti"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.EntityFrameworkCore
+@using NeedForSpeed.Admin
+
+@inject IscrizioniService _iscrizioni
+@inject IJSRuntime _jsRuntime
+@inject Blazorise.INotificationService _notificationService
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+<div class="div-white">
+    <SmartList @ref="_smartList"
+               Source="typeof(MainDbContext)"
+               Title="Richieste di partecipazione ai campionati"
+               TEntity="RichiesteUtentiLista"
+               MetaData="typeof(RichiesteUtentiMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="true"
+               OnError="SmartListOnError"
+               DefaultOrder=@(nameof(RichiesteUtentiLista.DataRichiesta).ToString() + " ASC, " + nameof(RichiesteUtentiLista.NomeUtente) + " ASC")
+               SearchOnLoad="true"
+               UseSession="false"
+               UrlDetailPage="richiesteutenti"
+               EditColumn="false"
+               NewButton="false"
+               CustomColumns='new CustomColumn<RichiesteUtentiLista>[] { new ("", _azioniColumn, 10) }' />
+</div>
+
+@code
+{
+    private MessageErrorPanel? _errorMessage;
+    private SmartList<RichiesteUtentiLista>? _smartList;
+
+    // Evita doppi click mentre una richiesta è in elaborazione
+    private bool _busy;
+
+    // Al posto del tasto "Modifica": spunta verde (accetta) e croce rossa (rifiuta).
+    // I tasti compaiono solo per le richieste in attesa (Esito == null): una volta gestita
+    // la richiesta restano visibili solo l'icona dell'esito nella colonna "Esito".
+    private RenderFragment<RichiesteUtentiLista> _azioniColumn => context =>
+    @<text>
+        @if (context.Esito == null)
+        {
+            <div class="text-nowrap">
+                <button @onclick="@(async () => await Accetta(context))" class="btn btn-sm" type="button" title="Accetta la richiesta" disabled="@_busy">
+                    <i class="fas fa-check fa-lg text-success"></i>
+                </button>
+                <button @onclick="@(async () => await Rifiuta(context))" class="btn btn-sm" type="button" title="Rifiuta la richiesta" disabled="@_busy">
+                    <i class="fas fa-times fa-lg text-danger"></i>
+                </button>
+            </div>
+        }
+    </text>;
+
+    private async Task Accetta(RichiesteUtentiLista riga)
+    {
+        if (_busy)
+            return;
+
+        await Gestisci(() => _iscrizioni.AccettaRichiestaAsync(riga.Id));
+    }
+
+    private async Task Rifiuta(RichiesteUtentiLista riga)
+    {
+        if (_busy)
+            return;
+
+        bool conferma = await _jsRuntime.InvokeAsync<bool>(
+            "confirm",
+            $"Rifiutare la richiesta di {riga.NomeUtente} per la macchina {riga.NomeMacchina}?");
+
+        if (!conferma)
+            return;
+
+        await Gestisci(() => _iscrizioni.RifiutaRichiestaAsync(riga.Id));
+    }
+
+    private async Task Gestisci(Func<Task<IscrizioneResult>> azione)
+    {
+        _busy = true;
+
+        try
+        {
+            var esito = await azione();
+
+            if (esito.Ok)
+                await _notificationService.Success(esito.Message, options: e => e.IntervalBeforeClose = 3000);
+            else
+                _errorMessage?.Show(esito.Message);
+
+            // Ricarico la lista: la richiesta gestita mostra l'esito e perde i tasti
+            if (_smartList != null)
+                await _smartList.Search();
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private void SmartListOnError(SmartError smartError)
+    {
+        _ = smartError;
+    }
+}

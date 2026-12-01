@@ -44,6 +44,11 @@ public partial class MacchineLista
     public double ConsumoNitro { get; set; }
 
     [Required]
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomeScuderia { get; set; }
+
+    [Required]
     [StringLength(65)]
     [Unicode(false)]
     public string NominativoPilota { get; set; }

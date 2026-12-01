@@ -22,4 +22,9 @@ public partial class PilotiLista
     public string Cognome { get; set; }
 
     public int Esperienza { get; set; }
+
+    [Required]
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomeScuderia { get; set; }
 }

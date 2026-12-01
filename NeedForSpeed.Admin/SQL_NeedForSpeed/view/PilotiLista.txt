@@ -1,3 +1,4 @@
+
 CREATE VIEW PilotiLista AS
 SELECT Id, Nome, Cognome, Esperienza
 FROM Piloti;

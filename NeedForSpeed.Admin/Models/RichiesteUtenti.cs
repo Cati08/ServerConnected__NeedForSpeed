@@ -21,6 +21,8 @@ public partial class RichiesteUtenti
 
     public DateTime DataRichiesta { get; set; }
 
+    public bool? Esito { get; set; }
+
     [ForeignKey("IdCampionato")]
     [InverseProperty("RichiesteUtenti")]
     public virtual Campionati IdCampionatoNavigation { get; set; }

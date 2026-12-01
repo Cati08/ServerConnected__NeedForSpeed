@@ -39,14 +39,18 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [Display(Name = "Pilota", AutoGenerateFilter = false, Order = 4)]
         public string NominativoPilota { get; set; }
 
-        [Display(Name = "Velocita (km/h)", AutoGenerateFilter = false, Order = 5)]
+        [Display(Name = "Scuderia", AutoGenerateFilter = false, Order = 5)]
+        public string NomeScuderia { get; set; }
+
+
+        [Display(Name = "Velocita (km/h)", AutoGenerateFilter = false, Order = 6)]
         public double Velocita { get; set; }
 
-        [Display(Name = "ConsumoCarburante (L/h)", AutoGenerateFilter = false, Order = 6)]
+        [Display(Name = "ConsumoCarburante (L/h)", AutoGenerateFilter = false, Order = 7)]
         public double ConsumoCarburante { get; set; }
 
-        [Display(Name = "ModalitaNitro", Order = 7)]
-        [Filter(Name = "ModalitaNitro", Order = 7)]
+        [Display(Name = "ModalitaNitro", Order = 8)]
+        [Filter(Name = "ModalitaNitro", Order = 8)]
         [DropDownList(AllowNullValue = true)]
         [KeyValuePair(Key = "1", Value = "1 - Primo giro")]
         [KeyValuePair(Key = "2", Value = "2 - Momento casuale o vicino al traguardo")]
@@ -54,10 +58,10 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [KeyValuePair(Key = "4", Value = "4 - all'ultimo momento utile")]
         public int ModalitaNitro { get; set; }
 
-        [Display(Name = "VelocitaNitro (km/h)", AutoGenerateFilter = false, Order = 8)]
+        [Display(Name = "VelocitaNitro (km/h)", AutoGenerateFilter = false, Order = 9)]
         public double VelocitaNitro { get; set; }
         
-        [Display(Name = "ConsumoNitro (L/h)", AutoGenerateFilter = false, Order = 9)]
+        [Display(Name = "ConsumoNitro (L/h)", AutoGenerateFilter = false, Order = 10)]
         public double ConsumoNitro { get; set; }
 
     }

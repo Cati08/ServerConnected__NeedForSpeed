@@ -6,6 +6,7 @@
 
 @inject CustomAuthStateProvider _authState
 @inject NavigationManager _nav
+@inject NeedForSpeed.Admin.Classes.IscrizioniService _iscrizioni
 
 <div class="d-flex flex-row align-items-center justify-content-between mt-3">
     <div class="page-title">Area amministratore</div>
@@ -16,13 +17,31 @@
     <p>Benvenuto, <b>@_username</b>.</p>
 </div>
 
+@* Notifica delle richieste di iscrizione in attesa *@
+<div class="div-white p-3 mt-3">
+    @if (_inAttesa > 0)
+    {
+        <i class="fas fa-bell text-warning mr-2"></i>
+        <span>
+            Ci @(_inAttesa == 1 ? "è" : "sono") <b>@_inAttesa</b> @(_inAttesa == 1 ? "richiesta" : "richieste") di iscrizione ai campionati in attesa di approvazione.
+        </span>
+        <button class="btn btn-sm btn-primary ml-2" @onclick='() => _nav.NavigateTo("/richiesteutenti")'>Gestisci</button>
+    }
+    else
+    {
+        <span class="text-muted">Nessuna richiesta di iscrizione in attesa.</span>
+    }
+</div>
+
 @code {
     private string _username = "";
+    private int _inAttesa;
 
     protected override async Task OnInitializedAsync()
     {
         var state = await _authState.GetAuthenticationStateAsync();
         _username = state.User.Identity?.Name ?? "";
+        _inAttesa = await _iscrizioni.ContaInAttesaAsync();
     }
 
     private async Task Logout()

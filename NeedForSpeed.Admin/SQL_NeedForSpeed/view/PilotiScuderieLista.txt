@@ -1,0 +1,4 @@
+
+CREATE VIEW PilotiScuderieLista AS 
+	SELECT Id, IdPilota, IdScuderia
+	FROM PilotiScuderie

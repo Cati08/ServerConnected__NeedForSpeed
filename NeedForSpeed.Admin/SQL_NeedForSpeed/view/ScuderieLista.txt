@@ -1,0 +1,4 @@
+
+CREATE VIEW ScuderieLista AS
+	SELECT Id, Nome
+	FROM Scuderie
