@@ -41,7 +41,7 @@ public partial class Macchine
 
     public double ConsumoNitro { get; set; }
 
-    public Guid IdPilota { get; set; }
+    public Guid? IdPilota { get; set; }
 
     [Key]
     public Guid Id { get; set; }

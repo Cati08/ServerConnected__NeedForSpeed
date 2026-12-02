@@ -60,7 +60,7 @@
 @if (!_campionato)
 {
     <div class="div-white mb-3">
-        <SmartList @ref="_smartList" 
+        <SmartList @ref="_smartList"
                    Source="typeof(MainDbContext)"
                    Title="Pista"
                    TEntity="PisteLista"
@@ -684,9 +684,9 @@ else
     }
 
     // Salva i risultati nel DB (in una transazione).
-    //  - Campionato: iscrizioni mancanti in MacchineCampionati + un record in MacchinePiste per ogni macchina e pista,
-    //    con IdCampionato e DataInizio della tappa (CampionatiPiste): le FK FK_MacchinePiste_Tappa e
-    //    FK_MacchinePiste_Iscrizione richiedono che la DataInizio coincida in tutte e tre le tabelle.
+    //  - Campionato: iscrizioni mancanti in MacchineCampionati (una per macchina) + un record in MacchinePiste per ogni macchina e pista,
+    //    con IdCampionato e DataInizio della tappa (CampionatiPiste): la FK FK_MacchinePiste_Tappa richiede che la DataInizio
+    //    coincida con quella della tappa.
     //  - Gara singola: un record in MacchinePiste per ogni macchina, con IdCampionato = null e DataInizio = data della simulazione.
     // Carica l'esperienza attuale dei piloti delle macchine in gara.
     private static async Task<ExperienceBook> CaricaEsperienza(MainDbContext db, List<CarSpec> cars, List<TrackSpec> tracks)
@@ -726,41 +726,24 @@ else
             var idCamp = idCampionato.Value;
             var carIds = races.SelectMany(r => r.Classifica.Select(c => c.Car.Id)).Distinct().ToList();
 
-            // FK_MacchinePiste_Iscrizione (DataInizio, IdCampionato, IdMacchina) -> MacchineCampionati:
-            // serve un'iscrizione per ogni macchina E per ogni data di pista (CampionatiPiste, sola lettura).
-            var dateTappe = tappe
-            .Select(t => (t.Inizio ?? _campionatiDb[idCamp].Inizio).Date)
-            .Distinct()
-            .ToList();
-
-            // iscrizioni già presenti per questo campionato
-            var esistenti = await db.Set<MacchineCampionati>()
+            // FK_MacchinePiste_Iscrizione (IdCampionato, IdMacchina) -> MacchineCampionati:
+            // serve una sola iscrizione per macchina e campionato (le date delle piste sono in CampionatiPiste).
+            var iscritte = (await db.Set<MacchineCampionati>()
             .AsNoTracking()
             .Where(x => x.IdCampionato == idCamp && carIds.Contains(x.IdMacchina))
-            .Select(x => new { x.IdMacchina, x.DataInizio })
-            .ToListAsync();
-
-            var presenti = esistenti
-            .Select(e => (e.IdMacchina, e.DataInizio.Date))
+            .Select(x => x.IdMacchina)
+            .ToListAsync())
             .ToHashSet();
 
-            // aggiungo solo le iscrizioni mancanti (UQ_MacchineCampionati: DataInizio, IdCampionato, IdMacchina)
-            foreach (var carId in carIds)
+            foreach (var carId in carIds.Where(c => !iscritte.Contains(c)))
             {
-                foreach (var data in dateTappe)
+                db.Set<MacchineCampionati>().Add(new MacchineCampionati
                 {
-                    if (presenti.Contains((carId, data)))
-                        continue;
-
-                    db.Set<MacchineCampionati>().Add(new MacchineCampionati
-                    {
-                        Id = Guid.NewGuid(),
-                        IdCampionato = idCamp,
-                        IdMacchina = carId,
-                        DataInizio = data
-                    });
-                    nuoveIscrizioni++;
-                }
+                    Id = Guid.NewGuid(),
+                    IdCampionato = idCamp,
+                    IdMacchina = carId
+                });
+                nuoveIscrizioni++;
             }
 
             // prima le iscrizioni: i risultati le referenziano con una FK
@@ -826,6 +809,53 @@ else
                         IdPista = key.Pista,
                         Esperienza = gain
                     });
+            }
+        }
+
+        // ---- vittorie: a pilota e scuderia (+1 per ogni vittoria), stessa transazione dei risultati ----
+        //  - gara singola: vince chi arriva primo (e ha finito) → VittorieGare
+        //  - campionato: vince il primo della classifica finale → VittorieCampionati (le singole tappe non contano)
+        // Come per l'esperienza si somma al valore del DB, così simulazioni contemporanee non si sovrascrivono.
+        var vittorieGare = new Dictionary<Guid, int>();
+        var vittorieCampionati = new Dictionary<Guid, int>();
+
+        if (idCampionato.HasValue)
+        {
+            var vincitore = RaceEngine.ComputeStandings(races).FirstOrDefault();
+            if (vincitore?.Car.IdPilota is Guid idPil)
+                vittorieCampionati[idPil] = 1;
+        }
+        else
+        {
+            foreach (var race in races)
+            {
+                var primo = race.Classifica.FirstOrDefault(r => r.Posizione == 1 && r.Finita);
+                if (primo?.Car.IdPilota is Guid idPil)
+                    vittorieGare[idPil] = (vittorieGare.TryGetValue(idPil, out int n) ? n : 0) + 1;
+            }
+        }
+
+        var idVincitori = vittorieGare.Keys.Concat(vittorieCampionati.Keys).Distinct().ToList();
+        if (idVincitori.Count > 0)
+        {
+            var vincitori = await db.Set<Piloti>().Where(p => idVincitori.Contains(p.Id)).ToListAsync();
+            var nomiScuderie = vincitori.Select(p => p.NomeScuderia).Distinct().ToList();
+            var scuderie = await db.Set<Scuderie>().Where(s => nomiScuderie.Contains(s.Nome)).ToListAsync();
+
+            foreach (var pil in vincitori)
+            {
+                int gare = vittorieGare.TryGetValue(pil.Id, out int g) ? g : 0;
+                int camp = vittorieCampionati.TryGetValue(pil.Id, out int c) ? c : 0;
+
+                pil.VittorieGare += gare;
+                pil.VittorieCampionati += camp;
+
+                var scuderia = scuderie.FirstOrDefault(s => s.Nome == pil.NomeScuderia);
+                if (scuderia != null)
+                {
+                    scuderia.VittorieGare += gare;
+                    scuderia.VittorieCampionati += camp;
+                }
             }
         }
 

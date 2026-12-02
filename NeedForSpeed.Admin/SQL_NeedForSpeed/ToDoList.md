@@ -7,7 +7,7 @@
 - [x] Inserire una **DropDownList** per la selezione del tipo di macchina.
 - [x] Rimuovere i filtri relativi a velocità, carburante e agli altri parametri tecnici.
 - [x] Aggiungere in `ModalitaNitro` una descrizione esplicativa del funzionamento del nitro, seguendo lo stesso approccio utilizzato per la partecipazione ai campionati in `MacchinePiste`.
-- [ ] Aggiungere all'interno del dettaglio la DropDownList delle scuderie (se si seleziona una certa scuderia si può selezionare soltanto i piloti appartenenti a quella scuderia, e viceversa)
+- [x] Aggiungere all'interno del dettaglio la DropDownList delle scuderie (se si seleziona una certa scuderia si può selezionare soltanto i piloti appartenenti a quella scuderia, e viceversa)
 - [x] Filtro della Scuderia con DropDownList
 
 ## 🏁 Piste
@@ -21,14 +21,14 @@
 - [x] Incrementare automaticamente l'esperienza totale dopo ogni gara o torneo.
 - [x] Incrementare automaticamente l'esperienza specifica di una pista dopo ogni corsa..
 - [x] Fare in modo che l'esperienza acquisita influisca sulle prestazioni delle macchine utilizzate dal pilota.
-- [ ] aggiungere alla SmartList e al dettaglio la Scuderia: se si modifica la scuderia di un pilota che guida una macchina, alla macchina viene tolto il pilota che la guida
+- [x] aggiungere alla SmartList e al dettaglio la Scuderia: se si modifica la scuderia di un pilota che guida una macchina, alla macchina viene tolto il pilota che la guida
+- [x] Aggiungere la colonna su SQL delle vittorie Singole
+- [x] Aggiungere la colonna su SQL delle vittorie di Campionato
 
 ## Scuderie
-- [ ] evitare che si possano inserire piloti o Macchine appartenenti ad altre Scuderie
-- [ ] Aggiungere la colonna su SQL delle vittorie Singole
-- [ ] Aggiungere la colonna su SQL delle vittorie di Campionato
-- [ ] se un pilota appartenente a quella Scuderia vince una gara/campionato la relativa colonna aumenta di 1
-- [ ] Mettere filtri delle vittorie
+- [x] evitare che si possano inserire piloti o Macchine appartenenti ad altre Scuderie
+- [x] se un pilota appartenente a quella Scuderia vince una gara/campionato la relativa colonna aumenta di 1
+- [x] Mettere filtri delle vittorie
 
 
 ## 🏆 Campionati
@@ -37,7 +37,7 @@
 - [x] Modificare le frecce della relationalModal in modo che si distinguano( attraverso un titolo/ simbolo diversi)
 - [x] Sistemare il tasto esporta in modo che salvi anche le piste e le macchine che fanno parte dei campionati.
 - [x] Mettere una singola extention row con piste e macchine
-- [ ] Risolvere il problema del dettaglio che moltiplica le macchine in base a quante piste ci sono
+- [x] Risolvere il problema del dettaglio che moltiplica le macchine in base a quante piste ci sono
 
 ## 🚘 MacchinePiste
 - [x] Aggiungere una **DropDownList** per tutti i filtri necessari.
@@ -56,7 +56,7 @@
   4. L'iscrizione viene confermata solamente dopo l'approvazione dell'amministratore.
 
 ## RichiesteUtenti
-- [ ] sistemare la data inizio del campionato
+- [x] sistemare la data inizio del campionato
 
 ---
 ## 🪵log
@@ -79,6 +79,7 @@
 
 ## Piloti
 - [ ] far vedere a che scuderia fa parte il Pilota
+- [ ] filtri
 
 ## Campionati
 - [x] il filtro della durata fallo con <= >=

@@ -24,20 +24,10 @@ namespace NeedForSpeed.Admin.Pages.IscrizioniPage
         [DropDownList(typeof(Campionati), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
         public string NomeCampionato { get; set; }
 
-        [Display(Name = "Pista", Order = 3)]
-        [Filter(Name = "Pista", Order = 3, FilterCondition = FilterConditions.Contains)]
-        [DropDownList(typeof(Piste), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
-        public string NomePista { get; set; }
-
         [Display(Name = "Macchina", Order = 4)]
         [Filter(Name = "Macchina", Order = 4, FilterCondition = FilterConditions.Contains)]
         [DropDownList(typeof(Macchine), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
         public string NomeMacchina { get; set; }
-
-        [Display(Name = "Data inizio", Order = 10)]
-        [DisplayField(Format = "dd/MM/yyyy")]
-        [Filter(Name = "Data", Order = 4)] 
-        public DateTime? DataInizio { get; set; }
 
     }
 
@@ -60,8 +50,5 @@ namespace NeedForSpeed.Admin.Pages.IscrizioniPage
         [Required(ErrorMessage = "La macchina è obbligatoria")]
         [DropDownList(typeof(Macchine), "Id", null, new[] { "Nome" }, AllowNullValue = false)]
         public Guid IdMacchina { get; set; }
-
-        [Display(Name = "Data inizio", Order = 4)]
-        public DateTime? DataInizio { get; set; }
     }
 }

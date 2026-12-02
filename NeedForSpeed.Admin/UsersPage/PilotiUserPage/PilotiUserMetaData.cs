@@ -23,7 +23,21 @@ namespace NeedForSpeed.Admin.UsersPage.PilotiUserPage
         [Filter(Name = "Cognome", Order = 2, FilterCondition = FilterConditions.Contains)]
         public string Cognome { get; set; }
 
-        [Display(Name = "Esperienza totale", AutoGenerateFilter = false, Order = 3)]
+        [Display(Name = "Scuderia", Order = 3)]
+        [Filter(Name = "Scuderia", Order = 3, FilterCondition = FilterConditions.Equal)]
+        [DropDownList(typeof(Scuderie), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        public string NomeScuderia { get; set; }
+
+        [Display(Name = "Esperienza totale", Order = 4)]
+        [Filter(Name = "Esperienza totale", Order = 4, DontApplyFilterOnQuery = true)]
         public int Esperienza { get; set; }
+
+        [Display(Name = "Vittorie gare", Order = 5)]
+        [Filter(Name = "Vittorie gare", Order = 5, DontApplyFilterOnQuery = true)]
+        public int VittorieGare { get; set; }
+
+        [Display(Name = "Vittorie campionati", Order = 6)]
+        [Filter(Name = "Vittorie campionati", Order = 6, DontApplyFilterOnQuery = true)]
+        public int VittorieCampionati { get; set; }
     }
 }

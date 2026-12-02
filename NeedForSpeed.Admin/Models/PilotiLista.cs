@@ -27,4 +27,8 @@ public partial class PilotiLista
     [StringLength(32)]
     [Unicode(false)]
     public string NomeScuderia { get; set; }
+
+    public int VittorieCampionati { get; set; }
+
+    public int VittorieGare { get; set; }
 }

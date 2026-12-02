@@ -38,9 +38,9 @@ public partial class MacchinePiste
     [InverseProperty("MacchinePiste")]
     public virtual Macchine IdMacchinaNavigation { get; set; }
 
+    public virtual MacchineCampionati IdNavigation { get; set; }
+
     [ForeignKey("IdPista")]
     [InverseProperty("MacchinePiste")]
     public virtual Piste IdPistaNavigation { get; set; }
-
-    public virtual MacchineCampionati MacchineCampionati { get; set; }
 }

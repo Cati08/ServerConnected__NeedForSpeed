@@ -183,11 +183,16 @@ else
             // Validazione
             bool isValid = _smartForm.IsValid();
 
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
             // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
             if (isValid)
             {
                 if (_isNew)
                     _dbContext.Set<NeedForSpeed.Admin.Models.Scuderie>().Add(_item);
+                else
+                    RinominaPilotiSeNecessario();
                 // se esistente l'entità è già tracciata: SaveChanges salva solo ciò che è cambiato
 
                 // Salvo il record sul DB
@@ -217,6 +222,63 @@ else
             _logger.LogError(ex, "Errore imprevisto nel salvataggio della scuderia {ScuderiaId}", _item?.Id);
             return false;
         }
+    }
+
+    // Nome della scuderia salvato sul DB (i piloti la referenziano per nome)
+    private string NomeOriginale => _isNew
+        ? _item.Nome
+        : _dbContext.Entry(_item).Property(x => x.Nome).OriginalValue;
+
+    // Se si cambia il nome della scuderia, i piloti (Piloti.NomeScuderia) la seguono
+    private void RinominaPilotiSeNecessario()
+    {
+        string vecchio = NomeOriginale;
+        if (vecchio == _item.Nome)
+            return;
+
+        foreach (var pilota in _dbContext.Set<Piloti>().Where(p => p.NomeScuderia == vecchio).ToList())
+            pilota.NomeScuderia = _item.Nome;
+    }
+
+    // Piloti e macchine di altre scuderie non si possono aggiungere
+    private bool ValidaRegole()
+    {
+        string nomeScuderia = NomeOriginale;
+
+        // Piloti: ammessi solo quelli che hanno questa scuderia
+        var idPiloti = _item.PilotiScuderie.Select(x => x.IdPilota).Distinct().ToList();
+        var pilotiAltrui = _dbContext.Set<Piloti>().AsNoTracking()
+            .Where(p => idPiloti.Contains(p.Id) && p.NomeScuderia != nomeScuderia)
+            .Select(p => p.Nome + " " + p.Cognome + " (" + p.NomeScuderia + ")")
+            .ToList();
+
+        if (pilotiAltrui.Count > 0)
+        {
+            _errorMessage.Show("Non puoi aggiungere piloti di altre scuderie: " + string.Join(", ", pilotiAltrui) +
+                ". Per spostare un pilota cambia la sua scuderia dal dettaglio del pilota.");
+            return false;
+        }
+
+        // Macchine: niente macchine di altre scuderie, né guidate da piloti di altre scuderie
+        var idMacchine = _item.MacchineScuderie.Select(x => x.IdMacchina).Distinct().ToList();
+
+        var macchineAltrui = _dbContext.Set<MacchineScuderie>().AsNoTracking()
+            .Where(ms => idMacchine.Contains(ms.IdMacchina) && ms.IdScuderia != _item.Id)
+            .Select(ms => ms.IdMacchinaNavigation.Nome + " (" + ms.IdScuderiaNavigation.Nome + ")")
+            .ToList();
+
+        macchineAltrui.AddRange(_dbContext.Set<Macchine>().AsNoTracking()
+            .Where(m => idMacchine.Contains(m.Id) && m.IdPilota != null && m.IdPilotaNavigation.NomeScuderia != nomeScuderia)
+            .Select(m => m.Nome + " (pilota di " + m.IdPilotaNavigation.NomeScuderia + ")")
+            .ToList());
+
+        if (macchineAltrui.Count > 0)
+        {
+            _errorMessage.Show("Non puoi aggiungere macchine di altre scuderie: " + string.Join(", ", macchineAltrui.Distinct()) + ".");
+            return false;
+        }
+
+        return true;
     }
 
     // Traduce gli errori del database in messaggi comprensibili (il dettaglio tecnico resta solo nel log)

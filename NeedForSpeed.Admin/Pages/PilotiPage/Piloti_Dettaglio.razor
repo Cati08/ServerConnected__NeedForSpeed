@@ -16,6 +16,17 @@
     <MessageErrorPanel @ref="_errorMessage" />
 </div>
 
+@* Messaggio informativo (es. macchine rimaste senza pilota) *@
+@if (!string.IsNullOrEmpty(_messaggioInfo))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @_messaggioInfo
+        <button type="button" class="close" @onclick="() => _messaggioInfo = null">
+            <span>&times;</span>
+        </button>
+    </div>
+}
+
 @if (!_itemFound.HasValue)
 {
     <div class="text-muted my-3">Caricamento in corso...</div>
@@ -114,6 +125,8 @@ else
 
     private ISmartForm _smartForm;
 
+    private string? _messaggioInfo;
+
     protected override void OnInitialized()
     {
         _dbContext = _dbFactory.CreateDbContext();
@@ -140,6 +153,14 @@ else
                 // Nuovo
                 //
                 _item = CreaNuovo();
+
+                // Preseleziono la prima scuderia (stesso ordine della dropdown): il dropdown mostra sempre
+                // il primo elemento, ma senza questo NomeScuderia resterebbe vuoto
+                _item.NomeScuderia = await _dbContext.Set<Scuderie>()
+                    .AsNoTracking()
+                    .OrderBy(s => s.Nome)
+                    .Select(s => s.Nome)
+                    .FirstOrDefaultAsync();
 
                 // abilito la modifica di default
                 _isDisabled = false;
@@ -178,6 +199,7 @@ else
         {
             // Pulisco gli errori prima di salvare
             _errorMessage.Clear();
+            _messaggioInfo = null;
 
             // Validazione
             bool isValid = _smartForm.IsValid();
@@ -188,10 +210,33 @@ else
             // Se la validazione è andata a buon fine, aggiungo o aggiorno il record
             if (isValid)
             {
+                // Scuderia attuale sul DB (prima della modifica): serve per capire se è cambiata
+                string? vecchiaScuderia = _isNew
+                    ? null
+                    : _dbContext.Set<Piloti>().AsNoTracking()
+                        .Where(x => x.Id == _item.Id)
+                        .Select(x => x.NomeScuderia)
+                        .FirstOrDefault();
+
                 if (_isNew)
                     _dbContext.Set<Piloti>().Add(_item);
                 else
+                {
                     _dbContext.Set<Piloti>().Update(_item);
+
+                    // Le vittorie le scrive solo la simulazione (incremento): qui non vanno mai sovrascritte
+                    var entry = _dbContext.Entry(_item);
+                    entry.Property(x => x.VittorieGare).IsModified = false;
+                    entry.Property(x => x.VittorieCampionati).IsModified = false;
+                }
+
+                // Scuderia cambiata: allineo PilotiScuderie e tolgo il pilota alle macchine di un'altra scuderia
+                var senzaPilota = ScuderieRules.ApplicaScuderiaPilota(_dbContext, _item, vecchiaScuderia);
+
+                if (senzaPilota.Count > 0)
+                    _messaggioInfo = $"Il pilota ha cambiato scuderia: {(senzaPilota.Count == 1 ? "la macchina" : "le macchine")} " +
+                        $"{string.Join(", ", senzaPilota)} {(senzaPilota.Count == 1 ? "è rimasta" : "sono rimaste")} senza pilota " +
+                        "(una macchina può essere guidata solo da piloti della sua scuderia).";
 
                 // Salvo il record sul DB
                 // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
@@ -274,6 +319,10 @@ else
 
                 return;
             }
+
+            // I collegamenti con la scuderia si eliminano insieme al pilota
+            _dbContext.Set<PilotiScuderie>().RemoveRange(
+                _dbContext.Set<PilotiScuderie>().Where(x => x.IdPilota == _item.Id).ToList());
 
             _dbContext.Set<Piloti>().Remove(_item);
             _dbContext.SaveChanges();

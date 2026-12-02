@@ -1,4 +1,4 @@
 
 CREATE VIEW PilotiLista AS
-SELECT Id, Nome, Cognome, Esperienza
+SELECT Id, Nome, Cognome, Esperienza, VittorieCampionati, VittorieGare
 FROM Piloti;

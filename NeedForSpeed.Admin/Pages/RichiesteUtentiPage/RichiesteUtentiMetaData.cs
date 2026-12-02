@@ -39,6 +39,7 @@ namespace NeedForSpeed.Admin.Pages.RichiesteUtentiPage
         [Display(Name = "Data inizio del campionato", Order = 5)]
         [Filter(Name = "Data inizio del campionato", Order = 5)]
         [DisplayField(Format = "dd/MM/yyyy")]
+        [ReplaceValue("", " -- non fa parte di un campionato -- ")]
         public DateTime? DataCampionato { get; set; }
 
         [Display(Name = "Data richiesta", Order = 6)]

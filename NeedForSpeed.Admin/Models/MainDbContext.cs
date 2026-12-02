@@ -107,9 +107,7 @@ public partial class MainDbContext : DbContext
             entity.Property(e => e.TempoRicaricaCarburante).HasDefaultValueSql("((60))");
             entity.Property(e => e.TempoRicaricaGomme).HasDefaultValueSql("((180))");
 
-            entity.HasOne(d => d.IdPilotaNavigation).WithMany(p => p.Macchine)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Macchine__IdPilo__153B1FDF");
+            entity.HasOne(d => d.IdPilotaNavigation).WithMany(p => p.Macchine).HasConstraintName("FK__Macchine__IdPilo__153B1FDF");
         });
 
         modelBuilder.Entity<MacchineCampionati>(entity =>
@@ -155,9 +153,9 @@ public partial class MainDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__MacchineP__IdPis__257187A8");
 
-            entity.HasOne(d => d.MacchineCampionati).WithMany(p => p.MacchinePiste)
-                .HasPrincipalKey(p => new { p.DataInizio, p.IdCampionato, p.IdMacchina })
-                .HasForeignKey(d => new { d.DataInizio, d.IdCampionato, d.IdMacchina })
+            entity.HasOne(d => d.IdNavigation).WithMany(p => p.MacchinePiste)
+                .HasPrincipalKey(p => new { p.IdCampionato, p.IdMacchina })
+                .HasForeignKey(d => new { d.IdCampionato, d.IdMacchina })
                 .HasConstraintName("FK_MacchinePiste_Iscrizione");
 
             entity.HasOne(d => d.CampionatiPiste).WithMany(p => p.MacchinePiste)

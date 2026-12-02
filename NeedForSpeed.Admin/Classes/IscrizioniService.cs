@@ -115,32 +115,17 @@ namespace NeedForSpeed.Admin.Classes
                 if (campionato == null)
                     return new(false, "Il campionato della richiesta non esiste più.");
 
-                // Come in Simulazione: serve una riga in MacchineCampionati per ogni data di pista
-                // (FK_MacchinePiste_Iscrizione). Senza piste uso la data di inizio del campionato.
-                var date = campionato.CampionatiPiste
-                    .Select(x => x.DataInizio.Date)
-                    .Distinct()
-                    .ToList();
+                // Una sola iscrizione per macchina e campionato (la data di ogni pista sta in CampionatiPiste)
+                bool giaIscritta = await db.Set<MacchineCampionati>()
+                    .AnyAsync(x => x.IdCampionato == idCamp && x.IdMacchina == richiesta.IdMacchina);
 
-                if (date.Count == 0)
-                    date.Add(campionato.DataInizio.Date);
-
-                var presenti = (await db.Set<MacchineCampionati>()
-                        .AsNoTracking()
-                        .Where(x => x.IdCampionato == idCamp && x.IdMacchina == richiesta.IdMacchina)
-                        .Select(x => x.DataInizio)
-                        .ToListAsync())
-                    .Select(x => x.Date)
-                    .ToHashSet();
-
-                foreach (var data in date.Where(d => !presenti.Contains(d)))
+                if (!giaIscritta)
                 {
                     db.Set<MacchineCampionati>().Add(new MacchineCampionati
                     {
                         Id = Guid.NewGuid(),
                         IdCampionato = idCamp,
-                        IdMacchina = richiesta.IdMacchina,
-                        DataInizio = data
+                        IdMacchina = richiesta.IdMacchina
                     });
                 }
 

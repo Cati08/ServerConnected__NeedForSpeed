@@ -28,6 +28,10 @@ public partial class Piloti
     [Unicode(false)]
     public string NomeScuderia { get; set; }
 
+    public int VittorieGare { get; set; }
+
+    public int VittorieCampionati { get; set; }
+
     [InverseProperty("IdPilotaNavigation")]
     public virtual ICollection<Macchine> Macchine { get; set; } = new List<Macchine>();
 

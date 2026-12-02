@@ -73,6 +73,31 @@ else
         <div class="col-12 col-lg-10 col-xl-9">
             @if (_itemFound.Value)
             {
+                @* Scuderia e pilota collegati: scelta una scuderia si vedono solo i suoi piloti, scelto un pilota si imposta la sua scuderia *@
+                <div class="div-white mb-3">
+                    <div class="form-row">
+                        <div class="form-group col-12 col-md-6">
+                            <label class="font-weight-bold">Scuderia *</label>
+                            <select class="custom-select" disabled="@_isDisabled" value="@_idScuderia" @onchange="OnScuderiaChanged">
+                                @foreach (var s in _scuderie)
+                                {
+                                    <option value="@s.Id">@s.Nome</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-12 col-md-6">
+                            <label class="font-weight-bold">Pilota</label>
+                            <select class="custom-select" disabled="@_isDisabled" value="@(_item.IdPilota?.ToString() ?? string.Empty)" @onchange="OnPilotaChanged">
+                                <option value="">Nessun pilota</option>
+                                @foreach (var p in PilotiVisibili)
+                                {
+                                    <option value="@p.Id">@p.Nominativo</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="div-white">
                     <SmartForm @ref="_smartForm"
                                TDbContext="MainDbContext"
@@ -128,6 +153,87 @@ else
 
     private string? _messaggioInfo;
 
+    #region Scuderia / Pilota collegati
+
+    private record ScuderiaItem(Guid Id, string Nome);
+    private record PilotaItem(Guid Id, string Nominativo, Guid? IdScuderia);
+
+    private List<ScuderiaItem> _scuderie = new();
+    private List<PilotaItem> _piloti = new();
+    private Guid _idScuderia;
+
+    // Piloti selezionabili: solo quelli della scuderia scelta
+    private IEnumerable<PilotaItem> PilotiVisibili => _piloti.Where(p => p.IdScuderia == _idScuderia);
+
+    // Carica scuderie e piloti (con la loro scuderia) per le due dropdown
+    private async Task CaricaScuderiePiloti()
+    {
+        _scuderie = await _dbContext.Set<Scuderie>().AsNoTracking()
+            .OrderBy(s => s.Nome)
+            .Select(s => new ScuderiaItem(s.Id, s.Nome))
+            .ToListAsync();
+
+        var piloti = await _dbContext.Set<Piloti>().AsNoTracking()
+            .OrderBy(p => p.Nome).ThenBy(p => p.Cognome)
+            .Select(p => new { p.Id, p.Nome, p.Cognome, p.NomeScuderia })
+            .ToListAsync();
+
+        // la scuderia del pilota è salvata come nome
+        var perNome = _scuderie.ToDictionary(s => s.Nome, s => s.Id);
+        _piloti = piloti
+            .Select(p => new PilotaItem(p.Id, $"{p.Nome} {p.Cognome}",
+                p.NomeScuderia != null && perNome.TryGetValue(p.NomeScuderia, out var idS) ? idS : null))
+            .ToList();
+    }
+
+    // Scuderia della macchina: quella in MacchineScuderie, altrimenti quella del suo pilota
+    private async Task<Guid> ScuderiaDellaMacchina(Macchine macchina)
+    {
+        var idScuderia = await _dbContext.Set<MacchineScuderie>().AsNoTracking()
+            .Where(x => x.IdMacchina == macchina.Id)
+            .Select(x => (Guid?)x.IdScuderia)
+            .FirstOrDefaultAsync();
+
+        if (idScuderia.HasValue)
+            return idScuderia.Value;
+
+        var delPilota = _piloti.FirstOrDefault(p => p.Id == macchina.IdPilota)?.IdScuderia;
+        return delPilota ?? _scuderie.FirstOrDefault()?.Id ?? Guid.Empty;
+    }
+
+    // Cambio scuderia: se il pilota scelto non è di quella scuderia lo tolgo
+    private void OnScuderiaChanged(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id))
+            return;
+
+        _idScuderia = id;
+
+        if (_item?.IdPilota != null && _piloti.FirstOrDefault(p => p.Id == _item.IdPilota)?.IdScuderia != id)
+            _item.IdPilota = null;
+    }
+
+    // Scelto un pilota: la scuderia diventa la sua (e la lista piloti si adegua)
+    private void OnPilotaChanged(ChangeEventArgs e)
+    {
+        if (_item == null)
+            return;
+
+        if (!Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            _item.IdPilota = null;
+            return;
+        }
+
+        _item.IdPilota = id;
+
+        var scuderiaPilota = _piloti.FirstOrDefault(p => p.Id == id)?.IdScuderia;
+        if (scuderiaPilota.HasValue)
+            _idScuderia = scuderiaPilota.Value;
+    }
+
+    #endregion Scuderia / Pilota collegati
+
     protected override void OnInitialized()
     {
         _dbContext = _dbFactory.CreateDbContext();
@@ -160,13 +266,11 @@ else
                 //
                 _item = CreaNuovaMacchina();
 
-                // Preseleziono il primo pilota (stesso ordine della dropdown): il dropdown mostra
-                // sempre il primo elemento, ma senza questo IdPilota resterebbe Guid.Empty
-                _item.IdPilota = await _dbContext.Set<Piloti>()
-                    .AsNoTracking()
-                    .OrderBy(p => p.Nome)
-                    .Select(p => p.Id)
-                    .FirstOrDefaultAsync();
+                await CaricaScuderiePiloti();
+
+                // Preseleziono la prima scuderia; il pilota è facoltativo (nessuno finché non lo scegli)
+                _item.IdPilota = null;
+                _idScuderia = _scuderie.FirstOrDefault()?.Id ?? Guid.Empty;
 
                 // abilito la modifica di default
                 _isDisabled = false;
@@ -182,6 +286,11 @@ else
                         .Where(x => x.Id == id)
                         .FirstOrDefaultAsync();
                 }
+
+                await CaricaScuderiePiloti();
+
+                if (_item != null)
+                    _idScuderia = await ScuderiaDellaMacchina(_item);
             }
 
             _itemFound = _item != null;
@@ -220,6 +329,9 @@ else
                     _dbContext.Set<Macchine>().Add(_item);
                 else
                     _dbContext.Set<Macchine>().Update(_item);
+
+                // La scuderia della macchina (una sola riga in MacchineScuderie), salvata insieme alla macchina
+                ScuderieRules.ImpostaScuderiaMacchina(_dbContext, _item.Id, _idScuderia);
 
                 // Salvo il record sul DB
                 // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
@@ -304,6 +416,10 @@ else
                 return;
             }
 
+            // Il collegamento con la scuderia si elimina insieme alla macchina
+            _dbContext.Set<MacchineScuderie>().RemoveRange(
+                _dbContext.Set<MacchineScuderie>().Where(x => x.IdMacchina == _item.Id).ToList());
+
             _dbContext.Set<Macchine>().Remove(_item);
             _dbContext.SaveChanges();
 
@@ -329,9 +445,17 @@ else
         if (_item == null)
             return false;
 
-        if (_item.IdPilota == Guid.Empty)
+        if (_idScuderia == Guid.Empty || _scuderie.All(s => s.Id != _idScuderia))
         {
-            _errorMessage.Show("Seleziona un pilota.");
+            _errorMessage.Show("Seleziona una scuderia.");
+            return false;
+        }
+
+        // Il pilota (facoltativo) deve appartenere alla scuderia della macchina
+        if (_item.IdPilota.HasValue &&
+            _piloti.FirstOrDefault(p => p.Id == _item.IdPilota)?.IdScuderia != _idScuderia)
+        {
+            _errorMessage.Show("Il pilota deve appartenere alla scuderia della macchina.");
             return false;
         }
 

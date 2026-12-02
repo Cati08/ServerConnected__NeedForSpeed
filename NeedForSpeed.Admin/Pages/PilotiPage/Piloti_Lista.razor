@@ -12,7 +12,7 @@
 </div>
 
 <div class="div-white">
-    <SmartList @ref="_smartList" 
+    <SmartList @ref="_smartList"
                Source="typeof(MainDbContext)"
                Title="Piloti"
                TEntity="PilotiLista"
@@ -41,9 +41,25 @@
                 Esporta
             </button>
 
-            <div class="form-group">
+            <div class="form-group mr-3">
                 <span class="font-weight-bold">Esperienza:</span>
                 <select class="custom-select" value="@_operatoreEsperienza" @onchange="OnOperatoreChanged">
+                    <option value="gte">&gt;=</option>
+                    <option value="lte">&lt;=</option>
+                </select>
+            </div>
+
+            <div class="form-group mr-3">
+                <span class="font-weight-bold">Vittorie gare:</span>
+                <select class="custom-select" value="@_operatoreVittorieGare" @onchange="OnOperatoreVittorieGareChanged">
+                    <option value="gte">&gt;=</option>
+                    <option value="lte">&lt;=</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <span class="font-weight-bold">Vittorie campionati:</span>
+                <select class="custom-select" value="@_operatoreVittorieCampionati" @onchange="OnOperatoreVittorieCampionatiChanged">
                     <option value="gte">&gt;=</option>
                     <option value="lte">&lt;=</option>
                 </select>
@@ -79,6 +95,8 @@
     private MessageErrorPanel? _errorMessage;
     private SmartList<PilotiLista> _smartList;
     private string _operatoreEsperienza = "gte";
+    private string _operatoreVittorieGare = "gte";
+    private string _operatoreVittorieCampionati = "gte";
 
 
     // Esperienza di un pilota su una pista (solo le piste con una riga in PilotiPiste)
@@ -446,15 +464,41 @@
             await _smartList.Search();
     }
 
+    private async Task OnOperatoreVittorieGareChanged(ChangeEventArgs e)
+    {
+        _operatoreVittorieGare = e.Value?.ToString() ?? "gte";
+        if (_smartList != null)
+            await _smartList.Search();
+    }
+
+    private async Task OnOperatoreVittorieCampionatiChanged(ChangeEventArgs e)
+    {
+        _operatoreVittorieCampionati = e.Value?.ToString() ?? "gte";
+        if (_smartList != null)
+            await _smartList.Search();
+    }
+
     private void OnSearching(SearchingEventArgs e)
     {
-        var filtro = e.Filters.GetByPropName(nameof(PilotiLista.Esperienza));
+        // Esperienza, vittorie gare e vittorie campionati: ognuno con il suo operatore (>= / <=).
+        // Filtro vuoto o non numerico: nessuna condizione. Le condizioni attive si combinano in AND.
+        var condizioni = new List<string>();
 
-        // filtro vuoto o non numerico: nessuna condizione, la lista mostra tutto
-        if (filtro?.Value == null || !int.TryParse(filtro.Value.ToString(), out int valore))
-            return;
+        void Aggiungi(string proprieta, string operatore)
+        {
+            var filtro = e.Filters.GetByPropName(proprieta);
+            if (filtro?.Value == null || !int.TryParse(filtro.Value.ToString(), out int valore))
+                return;
 
-        var simbolo = _operatoreEsperienza == "lte" ? "<=" : ">=";
-        e.CustomFiltersWhere = $"x => x.{nameof(PilotiLista.Esperienza)} {simbolo} {valore}";
+            var simbolo = operatore == "lte" ? "<=" : ">=";
+            condizioni.Add($"x.{proprieta} {simbolo} {valore}");
+        }
+
+        Aggiungi(nameof(PilotiLista.Esperienza), _operatoreEsperienza);
+        Aggiungi(nameof(PilotiLista.VittorieGare), _operatoreVittorieGare);
+        Aggiungi(nameof(PilotiLista.VittorieCampionati), _operatoreVittorieCampionati);
+
+        if (condizioni.Count > 0)
+            e.CustomFiltersWhere = "x => " + string.Join(" && ", condizioni);
     }
 }

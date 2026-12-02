@@ -18,7 +18,7 @@
                PageSize="50"
                AllowExport="true"
                OnError="SmartListOnError"
-               DefaultOrder=@(nameof(MacchineCampionatiLista.NomeCampionato) + " ASC")
+               DefaultOrder=@(nameof(MacchineCampionatiLista.NomeCampionato) + " ASC, " + nameof(MacchineCampionatiLista.NomeMacchina) + " ASC")
                SearchOnLoad="true"
                UseSession="false"
                UrlDetailPage="macchinecampionati"

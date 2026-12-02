@@ -115,12 +115,9 @@
     private SmartModal _smartModalExport;
     private bool _exporting;
 
-    // In MacchineCampionati c'è una riga per ogni macchina e per ogni data di pista (richiesto dalla FK
-    // FK_MacchinePiste_Iscrizione): per mostrare/esportare ogni macchina una sola volta raggruppo per IdMacchina.
+    // In MacchineCampionati c'è una sola riga per macchina e campionato: le macchine si mostrano/esportano in ordine di nome
     private static List<MacchineCampionati> MacchineDistinte(IEnumerable<MacchineCampionati> macchine)
         => macchine
-            .GroupBy(x => x.IdMacchina)
-            .Select(g => g.First())
             .OrderBy(x => x.IdMacchinaNavigation?.Nome)
             .ToList();
 
@@ -529,7 +526,7 @@
                 .Where(x => x.IdCampionato == context.Id)
                 .ToListAsync();
 
-            // una riga per macchina (le iscrizioni sono una per data di pista)
+            // una riga per macchina
             _macchineList[context.Id] = MacchineDistinte(iscrizioni);
         }
         catch (Exception ex)

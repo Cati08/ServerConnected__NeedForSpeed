@@ -18,14 +18,8 @@ public partial class MacchineCampionatiLista
     [Unicode(false)]
     public string NomeCampionato { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomeMacchina { get; set; }
-
-    [StringLength(32)]
-    [Unicode(false)]
-    public string NomePista { get; set; }
-
-    [Column(TypeName = "date")]
-    public DateTime DataInizio { get; set; }
 }

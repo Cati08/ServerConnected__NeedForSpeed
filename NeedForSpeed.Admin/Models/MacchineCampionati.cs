@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace NeedForSpeed.Admin.Models;
 
-[Index("DataInizio", "IdCampionato", "IdMacchina", Name = "UQ_MacchineCampionati", IsUnique = true)]
+[Index("IdCampionato", "IdMacchina", Name = "UQ_MacchineCampionati", IsUnique = true)]
 public partial class MacchineCampionati
 {
     public Guid IdCampionato { get; set; }
@@ -17,9 +17,6 @@ public partial class MacchineCampionati
 
     [Key]
     public Guid Id { get; set; }
-
-    [Column(TypeName = "date")]
-    public DateTime DataInizio { get; set; }
 
     [ForeignKey("IdCampionato")]
     [InverseProperty("MacchineCampionati")]

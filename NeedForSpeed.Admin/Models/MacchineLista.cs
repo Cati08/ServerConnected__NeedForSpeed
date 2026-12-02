@@ -13,12 +13,14 @@ public partial class MacchineLista
 {
     public Guid Id { get; set; }
 
-    public Guid IdPilota { get; set; }
+    public Guid? IdPilota { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Nome { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Tipo { get; set; }
@@ -43,7 +45,6 @@ public partial class MacchineLista
 
     public double ConsumoNitro { get; set; }
 
-    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomeScuderia { get; set; }

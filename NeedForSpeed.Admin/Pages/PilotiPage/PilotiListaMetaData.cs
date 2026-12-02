@@ -28,9 +28,21 @@ namespace NeedForSpeed.Admin.Pages.PilotiPage
         public string Cognome { get; set; }
 
         [Display(Name = "Esperienza Totale", Order = 4)]
-        [Filter(Name = "Esperienza Totale", Order = 3, DontApplyFilterOnQuery = true)]
+        [Filter(Name = "Esperienza Totale", Order = 4, DontApplyFilterOnQuery = true)]
+        public int Esperienza { get; set; }
 
-        public int Esperienza{ get; set; }
+        [Display(Name = "Scuderia", Order = 5)]
+        [Filter(Name = "Scuderia", Order = 5, FilterCondition = FilterConditions.Equal)]
+        [DropDownList(typeof(Scuderie), "Nome", null, new[] { "Nome" }, AllowNullValue = true)]
+        public string NomeScuderia { get; set; }
+
+        [Display(Name = "Vittorie gare", Order = 6)]
+        [Filter(Name = "Vittorie gare", Order = 6, DontApplyFilterOnQuery = true)]
+        public int VittorieGare { get; set; }
+
+        [Display(Name = "Vittorie campionati", Order = 7)]
+        [Filter(Name = "Vittorie campionati", Order = 7, DontApplyFilterOnQuery = true)]
+        public int VittorieCampionati { get; set; }
     }
 
     /// <summary>
@@ -55,6 +67,21 @@ namespace NeedForSpeed.Admin.Pages.PilotiPage
         [Required]
         [RegularExpression(@"^\d+$", ErrorMessage = "L'esperienza deve essere un numero intero maggiore o uguale a 0.")]
         public int Esperienza { get; set; }
+
+        // Le scuderie vengono dalla tabella Scuderie (il valore salvato è il nome)
+        [Display(Name = "Scuderia", Order = 5)]
+        [Required(ErrorMessage = "La scuderia è obbligatoria")]
+        [DropDownList(typeof(Scuderie), "Nome", null, new[] { "Nome" }, AllowNullValue = false)]
+        public string NomeScuderia { get; set; }
+
+        // Solo lettura: le aggiorna la simulazione quando il pilota vince
+        [Display(Name = "Vittorie gare", Order = 6)]
+        [ReadOnly(true)]
+        public int VittorieGare { get; set; }
+
+        [Display(Name = "Vittorie campionati", Order = 7)]
+        [ReadOnly(true)]
+        public int VittorieCampionati { get; set; }
     }
 
 
