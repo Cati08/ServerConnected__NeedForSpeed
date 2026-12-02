@@ -42,7 +42,17 @@
 ## 🚘 MacchinePiste
 - [x] Aggiungere una **DropDownList** per tutti i filtri necessari.
 - [x] Rimuovere i filtri superflui o poco utili.
-- [ ] se possibile aggiungere una Extention Row come in /img
+- [x] SmartList: Nome campionato, Durata, Data Inizio Campionato + extentionRow
+- [x] mettere un RenderFragment in una extention row che mi faccia vedere:
+  - Sezione di Sinistra: Nome della Pista1, Lunghezza, Tipo di terreno + ExtentionRow
+     - mettere un secondo RenderFragment che faccia vedere: Nome della Macchina1, Tipo di Macchina, Secondi sulla Pista
+   - Sezione di Destra: Nome della Macchina1, Velocità, Secondi totali del campionato(i tempi di tutte le piste di quel campionato per quella macchina sommati)
+ - [ ] Dividere la pagina dei risultati in:
+   - log delle gare --> se IdCampionato == null
+   - log dei campionati --> se IdCampionato != null lascio la pagina che ho ora
+
+
+
 
 ## 🔗 MacchineCampionati
 - [x] Spostare la sezione `MacchineCampionati` all'interno della sezione **Campionati**.
@@ -87,13 +97,9 @@
 - [x] Sistemare la logica della Simulazione
 - [x] Mettere i filtri relativi alla lunghezza (>=, <=) della pista allinterno della SmartForm
 - [x] Mettere il filtro della data nei campionati
-- [ ] evitare che uno stesso pilota possa gareggiare su una stessa gara/campionato su due auto diverse.
+- [x] evitare che uno stesso pilota possa gareggiare su una stessa gara/campionato su due auto diverse.
 
 
-SmartList: Nome campionato, Durata, Data Inizio Campionato + extentionRow
-mettere un RenderFragment in una extention row che mi faccia vedere:
-  - Sezione di Sinistra: Nome della Pista1, Lunghezza, Tipo di terreno + ExtentionRow
-     - mettere un secondo RenderFragment che faccia vedere: Nome della Macchina1, Tipo di Macchina, Secondi sulla Pista
-- Sezione di Destra: Nome della Macchina1, Velocità, Secondi totali del campionato
+
 
 

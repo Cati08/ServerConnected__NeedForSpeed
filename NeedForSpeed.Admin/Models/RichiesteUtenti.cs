@@ -23,6 +23,8 @@ public partial class RichiesteUtenti
 
     public bool? Esito { get; set; }
 
+    public Guid? IdPista { get; set; }
+
     [ForeignKey("IdCampionato")]
     [InverseProperty("RichiesteUtenti")]
     public virtual Campionati IdCampionatoNavigation { get; set; }
@@ -30,6 +32,10 @@ public partial class RichiesteUtenti
     [ForeignKey("IdMacchina")]
     [InverseProperty("RichiesteUtenti")]
     public virtual Macchine IdMacchinaNavigation { get; set; }
+
+    [ForeignKey("IdPista")]
+    [InverseProperty("RichiesteUtenti")]
+    public virtual Piste IdPistaNavigation { get; set; }
 
     [ForeignKey("IdUtente")]
     [InverseProperty("RichiesteUtenti")]

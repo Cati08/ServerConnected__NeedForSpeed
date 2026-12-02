@@ -30,6 +30,10 @@ public partial class RichiesteUtentiLista
     [Column(TypeName = "date")]
     public DateTime? DataCampionato { get; set; }
 
+    [StringLength(32)]
+    [Unicode(false)]
+    public string NomePista { get; set; }
+
     public DateTime DataRichiesta { get; set; }
 
     public bool? Esito { get; set; }

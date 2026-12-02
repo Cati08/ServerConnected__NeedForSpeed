@@ -266,6 +266,8 @@ public partial class MainDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Richieste__IdMac__7D2E8C24");
 
+            entity.HasOne(d => d.IdPistaNavigation).WithMany(p => p.RichiesteUtenti).HasConstraintName("FK_RichiesteUtenti_Piste");
+
             entity.HasOne(d => d.IdUtenteNavigation).WithMany(p => p.RichiesteUtenti)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Richieste__DataR__7C3A67EB");
