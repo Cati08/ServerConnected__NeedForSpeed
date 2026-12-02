@@ -1,4 +1,4 @@
-﻿@page "/piste"
+﻿ @page "/piste"
 @attribute [Authorize(Roles = "Admin")]
 
 @using Microsoft.EntityFrameworkCore
@@ -41,6 +41,11 @@
             </div>
         </ActionBar>
     </SmartList>
+</div>
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
 </div>
 
 @code
