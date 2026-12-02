@@ -3,6 +3,7 @@
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Classes
 @using NeedForSpeed.Admin.Models
 
 @implements IDisposable
@@ -562,6 +563,19 @@ else
         if (pisteDistinte < MinPiste)
         {
             _errorMessage.Show($"Un campionato deve avere almeno {MinPiste} piste diverse, ma ora ne ha {pisteDistinte}. Aggiungi le piste mancanti con il pulsante \"Modifica\" accanto alla griglia.");
+            return false;
+        }
+
+        // Un pilota non può avere due macchine diverse nello stesso campionato
+        var macchineAttive = _item.MacchineCampionati
+            .Where(x => _dbContext.Entry(x).State != EntityState.Deleted)
+            .Select(x => x.IdMacchina)
+            .ToList();
+
+        var errorePiloti = PartecipazioneRules.VerificaPilotiUnici(_dbContext, macchineAttive);
+        if (errorePiloti != null)
+        {
+            _errorMessage.Show(errorePiloti);
             return false;
         }
 

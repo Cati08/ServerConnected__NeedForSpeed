@@ -78,7 +78,30 @@ namespace NeedForSpeed.Admin.Pages.RisultatiPage
         [Filter(Name = "Data di Partecipazione", Order = 14)]
         [DisplayField(Format = "dd/MM/yyyy")]
         public DateTime DataInizio { get; set; }
-        
+
+    }
+
+    /// <summary>
+    /// Lista dei campionati nella pagina Risultati (riga principale: Campionato, Durata, Data inizio).
+    /// <see cref="CampionatiLista"/>
+    /// </summary>
+    public class RisultatiCampionatiMetaData
+    {
+        [Key]
+        [Display(AutoGenerateField = false, AutoGenerateFilter = false)]
+        public Guid Id { get; set; }
+
+        [Display(Name = "Campionato", Order = 1)]
+        [Filter(Name = "Campionato", Order = 1, FilterCondition = FilterConditions.Contains)]
+        public string Nome { get; set; }
+
+        [Display(Name = "Durata (giorni)", AutoGenerateFilter = false, Order = 2)]
+        public int Durata { get; set; }
+
+        [Display(Name = "Data inizio", Order = 3)]
+        [Filter(Name = "Data inizio", Order = 3, FilterCondition = FilterConditions.Equal)]
+        [DisplayField(Format = "dd/MM/yyyy")]
+        public DateTime DataInizio { get; set; }
     }
 
     /// <summary>

@@ -4,38 +4,286 @@
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
 
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject ILogger<MacchinePiste_Lista> _logger
+
 @* Error message *@
 <div class="mt-3">
     <MessageErrorPanel @ref="_errorMessage" />
 </div>
 
+@* SmartList dei campionati (Nome, Durata, Data inizio). La ExtensionRow mostra a sinistra le piste (ognuna con la sua riga espandibile
+   delle macchine) e a destra le macchine del campionato con i secondi totali *@
 <div class="div-white">
-    @* Top e PageSize non sono più parametri: vengono impostati in OnSearching (vedi code-behind) *@
-    <SmartList @ref="_smartList"
-               Source="typeof(MainDbContext)"
-               Title="Risultati macchine sulle piste"
-               TEntity="MacchinePisteLista"
-               MetaData="typeof(MacchinePisteListaMetaData)"
-               AllowExport="true"
+    <SmartList Source="typeof(MainDbContext)"
+               Title="Risultati per campionato"
+               TEntity="CampionatiLista"
+               MetaData="typeof(RisultatiCampionatiMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="false"
                OnError="SmartListOnError"
-               OnSearching="OnSearching"
-               DefaultOrder=@(nameof(MacchinePisteLista.DataInizio).ToString() + " ASC, " + nameof(MacchinePisteLista.NomeCampionato) + " ASC")
+               DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
                SearchOnLoad="true"
                UseSession="false"
-               UrlDetailPage="macchinepiste"
                EditColumn="false"
-               IconEditTooltip="Modifica"
-               NewButton="false">
-        <ActionBar>
-            <div class="form-group">
-                <span class="font-weight-bold">Record da caricare:</span>
-                <select class="custom-select" value="@Top" @onchange="OnTopChanged">
-                    @foreach (int option in TopOptions)
-                    {
-                        <option value="@option">@option</option>
-                    }
-                </select>
-            </div>
-        </ActionBar>
+               NewButton="false"
+               CustomColumns='new CustomColumn<CampionatiLista>[] { new ("", _campionatoToggleColumn, 10) }'
+               ExtensionRow="new ExtensionRow<CampionatiLista>(_campionatoInfoRow)">
     </SmartList>
 </div>
+
+@code
+{
+    // ---------------- Dati mostrati nella riga espandibile ----------------
+
+    // Una macchina su una pista: nome, tipo, secondi impiegati
+    private record MacchinaPista(string Nome, string Tipo, int Secondi);
+
+    // Una pista del campionato con le macchine che ci hanno corso
+    private record PistaCampionato(Guid IdPista, string Nome, int Lunghezza, string TipoTerreno, List<MacchinaPista> Macchine);
+
+    // Una macchina del campionato: nome, velocità, somma dei secondi su tutte le piste del campionato
+    private record MacchinaCampionato(string Nome, double Velocita, int SecondiTotali);
+
+    private record DettaglioCampionato(List<PistaCampionato> Piste, List<MacchinaCampionato> Macchine);
+
+    // Stato (tenuto qui per non toccare il modello CampionatiLista)
+    private readonly HashSet<Guid> _campionatiAperti = new();
+    private readonly HashSet<(Guid Campionato, Guid Pista)> _pisteAperte = new();
+    private readonly Dictionary<Guid, DettaglioCampionato> _dettagli = new();
+
+    // ---------------- ExtensionRow del campionato ----------------
+
+    // Colonna con la freccia per aprire/chiudere il campionato
+    private RenderFragment<CampionatiLista> _campionatoToggleColumn => (context) => (__builder) =>
+    {
+        if (_campionatiAperti.Contains(context.Id))
+        {
+            <button @onclick=@((e) => { _campionatiAperti.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi piste e macchine"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { _campionatiAperti.Add(context.Id); await CaricaDettaglioAsync(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra piste e macchine"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // RenderFragment principale: sezione di sinistra (piste) + sezione di destra (macchine del campionato)
+    private RenderFragment<CampionatiLista> _campionatoInfoRow => (context) => (__builder) =>
+    {
+        @if (_campionatiAperti.Contains(context.Id))
+        {
+            //Senza questo guard dava eccezione per dati nulli (caricamento async)
+            @if (!_dettagli.TryGetValue(context.Id, out var dettaglio))
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto pb-2" style="background-color: #e9ecef">
+                            <div class="row">
+                                <div class="col-12 col-lg-6">
+                                    @PisteSinistra(context.Id, dettaglio)
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    @MacchineDestra(dettaglio)
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Sezione di sinistra: Nome pista, Lunghezza, Tipo terreno. Ogni pista ha la sua freccia che apre le macchine (secondo RenderFragment)
+    private RenderFragment PisteSinistra(Guid idCampionato, DettaglioCampionato dettaglio) => (__builder) =>
+    {
+        <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Piste</h4>
+
+        @if (dettaglio.Piste.Count == 0)
+        {
+            <div class="text-muted mb-3">Nessuna pista in questo campionato.</div>
+        }
+        else
+        {
+            <table class="table table-sm mb-3">
+                <thead>
+                    <tr>
+                        <th>Pista</th>
+                        <th>Lunghezza (km)</th>
+                        <th>Tipo terreno</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pista in dettaglio.Piste)
+                    {
+                        bool aperta = _pisteAperte.Contains((idCampionato, pista.IdPista));
+
+                        <tr>
+                            <td>@pista.Nome</td>
+                            <td>@pista.Lunghezza</td>
+                            <td>@pista.TipoTerreno</td>
+                            <td class="text-right">
+                                <button @onclick=@((e) => TogglePista(idCampionato, pista.IdPista)) class="btn btn-sm pb-0" type="button" title="@(aperta ? "Nascondi macchine" : "Mostra macchine")">
+                                    <i class="fas @(aperta ? "fa-angle-down" : "fa-angle-right") fa-lg"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        @if (aperta)
+                        {
+                            <tr>
+                                <td colspan="4" class="p-0 pl-3">
+                                    @MacchineDellaPista(pista)
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+    };
+
+    // Secondo RenderFragment (dentro la pista aperta): Nome macchina, Tipo macchina, Secondi sulla pista
+    private RenderFragment MacchineDellaPista(PistaCampionato pista) => (__builder) =>
+{
+    @if (pista.Macchine.Count == 0)
+    {
+        <div class="text-muted py-2">Nessun risultato su questa pista.</div>
+    }
+    else
+    {
+        <table class="table table-sm table-bordered mb-0">
+            <thead style="background-color: #5ca8d6;">
+                <tr>
+                    <th style="background-color: #5ca8d6;">Macchina</th>
+                    <th style="background-color: #5ca8d6;">Tipo</th>
+                    <th style="background-color: #5ca8d6;">Secondi sulla pista</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in pista.Macchine)
+                {
+                    <tr>
+                        <td style="background-color: #9ccae6;">@m.Nome</td>
+                        <td style="background-color: #9ccae6;">@m.Tipo</td>
+                        <td style="background-color: #9ccae6;">@m.Secondi</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+};
+
+    // Sezione di destra: Nome macchina, Velocità, Secondi totali del campionato (tempi di tutte le piste sommati)
+    private RenderFragment MacchineDestra(DettaglioCampionato dettaglio) => (__builder) =>
+    {
+        <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Macchine del campionato</h4>
+
+        @if (dettaglio.Macchine.Count == 0)
+        {
+            <div class="text-muted mb-3">Nessun risultato per questo campionato.</div>
+        }
+        else
+        {
+            <table class="table table-sm mb-3">
+                <thead>
+                    <tr>
+                        <th>Macchina</th>
+                        <th>Velocità (km/h)</th>
+                        <th>Secondi totali</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in dettaglio.Macchine)
+                    {
+                        <tr>
+                            <td>@m.Nome</td>
+                            <td>@m.Velocita</td>
+                            <td>@m.SecondiTotali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    };
+
+    private void TogglePista(Guid idCampionato, Guid idPista)
+    {
+        var chiave = (idCampionato, idPista);
+        if (!_pisteAperte.Remove(chiave))
+            _pisteAperte.Add(chiave);
+    }
+
+    // Caricamento asincrono (una sola volta per campionato). Un DbContext per chiamata:
+    // più righe possono essere aperte in rapida successione e un DbContext non ammette query parallele.
+    private async Task CaricaDettaglioAsync(Guid idCampionato)
+    {
+        if (_dettagli.ContainsKey(idCampionato))
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            var tappe = await db.Set<CampionatiPiste>()
+                .AsNoTracking()
+                .Where(cp => cp.IdCampionato == idCampionato)
+                .Select(cp => new
+                {
+                    cp.IdPista,
+                    cp.DataInizio,
+                    cp.IdPistaNavigation.Nome,
+                    cp.IdPistaNavigation.Lunghezza,
+                    cp.IdPistaNavigation.TipoTerreno
+                })
+                .ToListAsync();
+
+            var risultati = await db.Set<MacchinePiste>()
+                .AsNoTracking()
+                .Where(mp => mp.IdCampionato == idCampionato)
+                .Select(mp => new
+                {
+                    mp.IdPista,
+                    mp.IdMacchina,
+                    mp.SecondiTot,
+                    Macchina = mp.IdMacchinaNavigation.Nome,
+                    mp.IdMacchinaNavigation.Tipo,
+                    mp.IdMacchinaNavigation.Velocita
+                })
+                .ToListAsync();
+
+            // Piste in ordine di data della tappa; dentro ogni pista le macchine dal tempo più basso
+            var piste = tappe
+                .GroupBy(t => t.IdPista)
+                .Select(g => new { Prima = g.OrderBy(t => t.DataInizio).First(), Data = g.Min(t => t.DataInizio) })
+                .OrderBy(x => x.Data).ThenBy(x => x.Prima.Nome)
+                .Select(x => new PistaCampionato(
+                    x.Prima.IdPista, x.Prima.Nome, x.Prima.Lunghezza, x.Prima.TipoTerreno,
+                    risultati.Where(r => r.IdPista == x.Prima.IdPista)
+                        .OrderBy(r => r.SecondiTot).ThenBy(r => r.Macchina)
+                        .Select(r => new MacchinaPista(r.Macchina, r.Tipo, r.SecondiTot))
+                        .ToList()))
+                .ToList();
+
+            // Secondi totali del campionato = somma dei secondi della macchina su tutte le piste
+            var macchine = risultati
+                .GroupBy(r => r.IdMacchina)
+                .Select(g => new MacchinaCampionato(g.First().Macchina, g.First().Velocita, g.Sum(r => r.SecondiTot)))
+                .OrderBy(m => m.SecondiTotali).ThenBy(m => m.Nome)
+                .ToList();
+
+            _dettagli[idCampionato] = new DettaglioCampionato(piste, macchine);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento dei risultati del campionato {CampionatoId}", idCampionato);
+            _errorMessage?.Show("Errore nel caricamento dei risultati del campionato");
+            _campionatiAperti.Remove(idCampionato);
+        }
+    }
+}

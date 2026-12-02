@@ -75,11 +75,11 @@
 - [x] mettere DropDownList ai filtri delle pagine User 
 
 ## Automobili
-- [ ] far vedere a che scuderia fa parte la macchina
+- [x] far vedere a che scuderia fa parte la macchina
 
 ## Piloti
-- [ ] far vedere a che scuderia fa parte il Pilota
-- [ ] filtri
+- [x] far vedere a che scuderia fa parte il Pilota
+- [x] filtri
 
 ## Campionati
 - [x] il filtro della durata fallo con <= >=
@@ -88,7 +88,12 @@
 - [x] Mettere i filtri relativi alla lunghezza (>=, <=) della pista allinterno della SmartForm
 - [x] Mettere il filtro della data nei campionati
 - [ ] evitare che uno stesso pilota possa gareggiare su una stessa gara/campionato su due auto diverse.
-- [ ] evitare che tutte le macchine che partecipano fanno parte della stessa scuderia
 
+
+SmartList: Nome campionato, Durata, Data Inizio Campionato + extentionRow
+mettere un RenderFragment in una extention row che mi faccia vedere:
+  - Sezione di Sinistra: Nome della Pista1, Lunghezza, Tipo di terreno + ExtentionRow
+     - mettere un secondo RenderFragment che faccia vedere: Nome della Macchina1, Tipo di Macchina, Secondi sulla Pista
+- Sezione di Destra: Nome della Macchina1, Velocità, Secondi totali del campionato
 
 

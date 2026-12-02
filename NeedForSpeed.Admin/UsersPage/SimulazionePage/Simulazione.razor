@@ -3,6 +3,7 @@
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Classes
 @using NeedForSpeed.Admin.Models
 @using NeedForSpeed.Admin.UsersPage.AutomobiliPage
 @using NeedForSpeed.Admin.UsersPage.SimulazionePage
@@ -401,7 +402,9 @@ else
 
     private RenderFragment<MacchineLista> CarCheckTemplate => item =>
     @<input type="checkbox" checked="@_selCars.Contains(item.Id)"
-                @onchange="e => ToggleCar(item.Id, (bool)e.Value!)" />;
+                disabled="@PilotaGiaInGara(item)"
+                title="@(PilotaGiaInGara(item) ? "Il pilota di questa macchina gareggia già con un'altra macchina" : "")"
+                @onchange="e => ToggleCar(item.Id, item.IdPilota, (bool)e.Value!)" />;
 
     private RenderFragment<MacchineLista> CarMineTemplate => item =>
     @<input type="radio" name="mia"
@@ -466,9 +469,22 @@ else
         else if (!on) _selTracks.Remove(id);
     }
 
-    private void ToggleCar(Guid id, bool on)
+    // Pilota di ogni macchina (per le macchine senza pilota: null). Una macchina non selezionata
+    // il cui pilota ha già un'altra macchina selezionata non è selezionabile: un pilota gareggia con una sola macchina.
+    private readonly Dictionary<Guid, Guid?> _pilotaDellaMacchina = new();
+
+    private bool PilotaGiaInGara(MacchineLista item)
+        => item.IdPilota.HasValue
+           && !_selCars.Contains(item.Id)
+           && _selCars.Any(c => _pilotaDellaMacchina.TryGetValue(c, out var p) && p == item.IdPilota);
+
+    private void ToggleCar(Guid id, Guid? idPilota, bool on)
     {
-        if (on) _selCars.Add(id);
+        if (on)
+        {
+            _pilotaDellaMacchina[id] = idPilota;
+            _selCars.Add(id);
+        }
         else
         {
             _selCars.Remove(id);
@@ -479,7 +495,11 @@ else
     private List<Guid> _allCarIds = new();
     private bool _loadingCars;
 
-    private bool TutteSelezionate => _allCarIds.Count > 0 && _allCarIds.All(_selCars.Contains);
+    // "Tutte selezionate" = ogni macchina è scelta oppure il suo pilota gareggia già con un'altra macchina scelta
+    private bool TutteSelezionate => _allCarIds.Count > 0 && _allCarIds.All(id =>
+        _selCars.Contains(id)
+        || (_pilotaDellaMacchina.TryGetValue(id, out var p) && p.HasValue
+            && _selCars.Any(c => c != id && _pilotaDellaMacchina.TryGetValue(c, out var pc) && pc == p)));
 
     
 
@@ -487,10 +507,15 @@ else
     {
         await using var db = await _dbFactory.CreateDbContextAsync();
 
-        _allCarIds = await db.Set<Macchine>()
+        var macchine = await db.Set<Macchine>()
             .AsNoTracking()
-            .Select(x => x.Id)
+            .OrderBy(x => x.Nome)
+            .Select(x => new { x.Id, x.IdPilota })
             .ToListAsync();
+
+        _allCarIds = macchine.Select(x => x.Id).ToList();
+        foreach (var m in macchine)
+            _pilotaDellaMacchina[m.Id] = m.IdPilota;
     }
 
     // Se sono già tutte selezionate le toglie, altrimenti le seleziona tutte
@@ -510,8 +535,16 @@ else
             }
             else
             {
+                // una sola macchina per pilota (la prima in ordine di nome): le altre dello stesso pilota restano fuori
                 foreach (var id in _allCarIds)
-                    _selCars.Add(id);
+                {
+                    var pilota = _pilotaDellaMacchina.TryGetValue(id, out var p) ? p : null;
+                    bool pilotaGiaPreso = pilota.HasValue
+                        && _selCars.Any(c => c != id && _pilotaDellaMacchina.TryGetValue(c, out var pc) && pc == pilota);
+
+                    if (!pilotaGiaPreso)
+                        _selCars.Add(id);
+                }
             }
         }
         catch (Exception ex)
@@ -546,6 +579,20 @@ else
             {
                 _errorMessage?.Show("Seleziona una pista.");
                 return;
+            }
+
+            // Un pilota non può gareggiare con due macchine diverse nella stessa gara/campionato
+            // (controllo sul DB: tiene conto anche delle macchine già iscritte al campionato)
+            await using (var dbControllo = await _dbFactory.CreateDbContextAsync())
+            {
+                var errorePiloti = await PartecipazioneRules.VerificaPilotiUniciAsync(
+                    dbControllo, _selCars, _campionato ? _selCampionato : null);
+
+                if (errorePiloti != null)
+                {
+                    _errorMessage?.Show(errorePiloti);
+                    return;
+                }
             }
 
             _running = true;
