@@ -1,0 +1,9 @@
+CREATE TABLE CampionatiPiste(
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    IdCampionato UNIQUEIDENTIFIER NOT NULL,
+    IdPista UNIQUEIDENTIFIER NOT NULL,
+    DataInizio DATE NOT NULL,
+    CONSTRAINT UQ_CampionatiPiste UNIQUE (IdCampionato, IdPista, DataInizio),
+    FOREIGN KEY (IdCampionato) REFERENCES Campionati(Id),
+    FOREIGN KEY (IdPista) REFERENCES Piste(Id)
+);

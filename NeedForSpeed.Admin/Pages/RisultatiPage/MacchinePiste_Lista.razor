@@ -3,6 +3,7 @@
 
 @using Microsoft.EntityFrameworkCore
 @using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.UsersPage.SimulazionePage
 
 @inject IDbContextFactory<MainDbContext> _dbFactory
 @inject ILogger<MacchinePiste_Lista> _logger
@@ -12,17 +13,51 @@
     <MessageErrorPanel @ref="_errorMessage" />
 </div>
 
-@* SmartList dei campionati (Nome, Durata, Data inizio). La ExtensionRow mostra a sinistra le piste (ognuna con la sua riga espandibile
+@* ===== LOG DELLE GARE (MacchinePiste con IdCampionato == null) =====
+   Una riga per gara (pista + data). La ExtensionRow, in violetto, mostra le macchine che hanno corso la gara. *@
+<div class="div-white mb-3">
+    <SmartList @ref="_smartListGare"
+               Source="typeof(MainDbContext)"
+               Title="Log delle gare"
+               TEntity="MacchinePisteLista"
+               MetaData="typeof(RisultatiGareMetaData)"
+               Top="100"
+               PageSize="50"
+               AllowExport="false"
+               OnError="SmartListOnError"
+               OnSearching="OnSearchingGare"
+               DefaultOrder=@(nameof(MacchinePisteLista.DataInizio) + " DESC")
+               SearchOnLoad="true"
+               UseSession="false"
+               EditColumn="false"
+               NewButton="false"
+               CustomColumns='new CustomColumn<MacchinePisteLista>[] { new ("", _garaToggleColumn, 10) }'
+               ExtensionRow="new ExtensionRow<MacchinePisteLista>(_garaInfoRow)">
+        <ActionBar>
+            <div class="form-group">
+                <span class="font-weight-bold">Lunghezza:</span>
+                <select class="custom-select" value="@_operatoreLunghezza" @onchange="OnOperatoreLunghezzaChanged">
+                    <option value="gte">&gt;=</option>
+                    <option value="lte">&lt;=</option>
+                </select>
+            </div>
+        </ActionBar>
+    </SmartList>
+</div>
+
+@* ===== LOG DEI CAMPIONATI (MacchinePiste con IdCampionato != null) =====
+   SmartList dei campionati (Nome, Durata, Data inizio). La ExtensionRow mostra a sinistra le piste (ognuna con la sua riga espandibile
    delle macchine) e a destra le macchine del campionato con i secondi totali *@
 <div class="div-white">
     <SmartList Source="typeof(MainDbContext)"
-               Title="Risultati per campionato"
+               Title="Log dei campionati"
                TEntity="CampionatiLista"
                MetaData="typeof(RisultatiCampionatiMetaData)"
                Top="100"
                PageSize="50"
                AllowExport="false"
                OnError="SmartListOnError"
+               OnSearching="OnSearchingCampionati"
                DefaultOrder=@(nameof(CampionatiLista.DataInizio) + " DESC")
                SearchOnLoad="true"
                UseSession="false"
@@ -37,14 +72,14 @@
 {
     // ---------------- Dati mostrati nella riga espandibile ----------------
 
-    // Una macchina su una pista: nome, tipo, secondi impiegati
-    private record MacchinaPista(string Nome, string Tipo, int Secondi);
+    // Una macchina su una pista: nome, tipo, secondi, esito, distanza, giro del nitro, punti presi su quella pista
+    private record MacchinaPista(string Nome, string Tipo, int Secondi, bool Finita, double Distanza, short? GiroNitro, int Punti);
 
     // Una pista del campionato con le macchine che ci hanno corso
     private record PistaCampionato(Guid IdPista, string Nome, int Lunghezza, string TipoTerreno, List<MacchinaPista> Macchine);
 
-    // Una macchina del campionato: nome, velocità, somma dei secondi su tutte le piste del campionato
-    private record MacchinaCampionato(string Nome, double Velocita, int SecondiTotali);
+    // Una macchina del campionato (classifica): posizione, nome, velocità, punti, vittorie, ritiri, somma dei secondi su tutte le piste
+    private record MacchinaCampionato(int Posizione, string Nome, double Velocita, int Punti, int Vittorie, int Ritiri, int SecondiTotali);
 
     private record DettaglioCampionato(List<PistaCampionato> Piste, List<MacchinaCampionato> Macchine);
 
@@ -52,6 +87,201 @@
     private readonly HashSet<Guid> _campionatiAperti = new();
     private readonly HashSet<(Guid Campionato, Guid Pista)> _pisteAperte = new();
     private readonly Dictionary<Guid, DettaglioCampionato> _dettagli = new();
+
+    // ---------------- Log delle gare ----------------
+
+    // Una macchina in una gara: posizione, nome, velocità, tipo, secondi per completarla, distanza, esito, giro del nitro
+    private record MacchinaGara(int Posizione, string Nome, double Velocita, string Tipo, int Secondi, bool Finita, double Distanza, short? GiroNitro);
+
+    private static string Esito(bool finita) => finita ? "Finita" : "Ritirata";
+    private static string GiroNitroTesto(short? giro) => giro.HasValue ? $"Giro {giro}" : "—";
+
+    // Punti stile F1 (stessa tabella della simulazione): solo a chi taglia il traguardo
+    private static int PuntiGara(int posizione, bool finita)
+        => finita && posizione >= 1 && posizione <= RaceEngine.PuntiPerPosizione.Length
+            ? RaceEngine.PuntiPerPosizione[posizione - 1]
+            : 0;
+
+    private readonly HashSet<Guid> _gareAperte = new();
+    private readonly Dictionary<Guid, List<MacchinaGara>> _dettagliGare = new();
+
+    // Solo le gare singole. Una riga per gara: prendo il risultato del primo classificato di ogni gara (posizione 1),
+    // così la lista non ripete la pista una volta per ogni macchina.
+    private SmartList<MacchinePisteLista>? _smartListGare;
+    private string _operatoreLunghezza = "gte";
+
+    // Cambio operatore (>= / <=) del filtro sulla lunghezza: rifaccio la ricerca
+    private async Task OnOperatoreLunghezzaChanged(ChangeEventArgs e)
+    {
+        _operatoreLunghezza = e.Value?.ToString() ?? "gte";
+        if (_smartListGare != null)
+            await _smartListGare.Search();
+    }
+
+    private void OnSearchingGare(SearchingEventArgs e)
+    {
+        // I dati delle righe già aperte potrebbero essere vecchi (nuove simulazioni, record eliminati): li ricarico
+        _gareAperte.Clear();
+        _dettagliGare.Clear();
+
+        string where = "x => x.IdCampionato == null && x.posizioneFinale == 1";
+
+        // Filtro lunghezza pista con l'operatore scelto nella ActionBar.
+        // Filtro vuoto o non numerico: nessuna condizione sulla lunghezza.
+        var filtro = e.Filters.GetByPropName(nameof(MacchinePisteLista.Lunghezza_pista));
+        if (filtro?.Value != null && int.TryParse(filtro.Value.ToString(), out int valore))
+        {
+            var simbolo = _operatoreLunghezza == "lte" ? "<=" : ">=";
+            where += $" && x.{nameof(MacchinePisteLista.Lunghezza_pista)} {simbolo} {valore}";
+        }
+
+        e.CustomFiltersWhere = where;
+    }
+
+    // Freccia per aprire/chiudere la gara
+    private RenderFragment<MacchinePisteLista> _garaToggleColumn => (context) => (__builder) =>
+    {
+        if (_gareAperte.Contains(context.Id))
+        {
+            <button @onclick=@((e) => { _gareAperte.Remove(context.Id); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Nascondi macchine"><i class="fas fa-angle-down fa-lg"></i></button>
+        }
+        else
+        {
+            <button @onclick=@(async (e) => { _gareAperte.Add(context.Id); await CaricaGaraAsync(context); StateHasChanged(); }) class="btn btn-sm pb-0" type="button" title="Mostra macchine"><i class="fas fa-angle-right fa-lg"></i></button>
+        }
+    };
+
+    // RenderFragment della gara (violetto): Nome macchina, Velocità, Tipo, Secondi totali per completare la gara
+    private RenderFragment<MacchinePisteLista> _garaInfoRow => (context) => (__builder) =>
+    {
+        @if (_gareAperte.Contains(context.Id))
+        {
+            //Senza questo guard dava eccezione per dati nulli (caricamento async)
+            @if (!_dettagliGare.TryGetValue(context.Id, out var macchine))
+            {
+                <Loader Info="Caricamento in corso..." />
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" style="padding:0px">
+                        <div class="col-12 overflow-auto pb-2" style="background-color: #ede7f6">
+                            <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Macchine in gara</h4>
+
+                            @if (macchine.Count == 0)
+                            {
+                                <div class="text-muted mb-3">Nessun risultato per questa gara.</div>
+                            }
+                            else
+                            {
+                                <table class="table table-sm table-bordered mb-3">
+                                    <thead style="background-color: #9575cd;">
+                                        <tr>
+                                            <th style="background-color: #9575cd;">Pos.</th>
+                                            <th style="background-color: #9575cd;">Macchina</th>
+                                            <th style="background-color: #9575cd;">Velocità (km/h)</th>
+                                            <th style="background-color: #9575cd;">Tipo</th>
+                                            <th style="background-color: #9575cd;">Secondi totali</th>
+                                            <th style="background-color: #9575cd;">Distanza percorsa (m)</th>
+                                            <th style="background-color: #9575cd;">Esito</th>
+                                            <th style="background-color: #9575cd;">Giro nitro</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var m in macchine)
+                                        {
+                                            <tr>
+                                                <td style="background-color: #d1c4e9;">@m.Posizione</td>
+                                                <td style="background-color: #d1c4e9;">@m.Nome</td>
+                                                <td style="background-color: #d1c4e9;">@m.Velocita</td>
+                                                <td style="background-color: #d1c4e9;">@m.Tipo</td>
+                                                <td style="background-color: #d1c4e9;">@(m.Finita ? "" : "*") @(m.Secondi.ToString())</td>
+                                                <td style="background-color: #d1c4e9;">@m.Distanza.ToString("0.#")</td>
+                                                <td style="background-color: #d1c4e9;">@Esito(m.Finita)</td>
+                                                <td style="background-color: #d1c4e9;">@GiroNitroTesto(m.GiroNitro)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+    };
+
+    // Le macchine della gara: stessa pista e stessa data, senza campionato. Un DbContext per chiamata.
+    private async Task CaricaGaraAsync(MacchinePisteLista gara)
+    {
+        if (_dettagliGare.ContainsKey(gara.Id))
+            return;
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+
+            var righe = await db.Set<MacchinePiste>()
+                .AsNoTracking()
+                .Where(mp => mp.IdCampionato == null
+                          && mp.DataInizio == gara.DataInizio
+                          && mp.IdPistaNavigation.Nome == gara.NomePista)
+                .OrderBy(mp => mp.posizioneFinale)
+                .Select(mp => new MacchinaGara(
+                    mp.posizioneFinale,
+                    mp.IdMacchinaNavigation.Nome,
+                    mp.IdMacchinaNavigation.Velocita,
+                    mp.IdMacchinaNavigation.Tipo,
+                    mp.SecondiTot,
+                    mp.Finita,
+                    mp.Distanza,
+                    mp.GiroUtilizzoNitro))
+                .ToListAsync();
+
+            _dettagliGare[gara.Id] = righe;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel caricamento della gara {GaraId}", gara.Id);
+            _errorMessage?.Show("Errore nel caricamento dei risultati della gara");
+            _gareAperte.Remove(gara.Id);
+        }
+    }
+
+    // Solo i campionati che hanno almeno un risultato in MacchinePiste (IdCampionato != null).
+    // Leggo i nomi dei campionati con risultati e li passo come filtro alla lista.
+    private void OnSearchingCampionati(SearchingEventArgs e)
+    {
+        // I dati delle righe già aperte potrebbero essere vecchi (nuove simulazioni, record eliminati): li ricarico
+        _campionatiAperti.Clear();
+        _pisteAperte.Clear();
+        _dettagli.Clear();
+
+        try
+        {
+            using var db = _dbFactory.CreateDbContext();
+
+            var nomi = db.Set<Campionati>()
+                .AsNoTracking()
+                .Where(c => db.Set<MacchinePiste>().Any(mp => mp.IdCampionato == c.Id))
+                .Select(c => c.Nome)
+                .ToList();
+
+            // nessun campionato con risultati: la lista resta vuota
+            e.CustomFiltersWhere = nomi.Count == 0
+                ? "x => false"
+                : "x => " + string.Join(" || ", nomi.Select(n => "x.Nome == " + LetteraleStringa(n)));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Errore nel filtro dei campionati con risultati");
+            _errorMessage?.Show("Errore nel caricamento dei campionati con risultati");
+        }
+    }
+
+    // Stringa tra virgolette per il filtro testuale (escape di \ e ")
+    private static string LetteraleStringa(string valore)
+        => "\"" + valore.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     // ---------------- ExtensionRow del campionato ----------------
 
@@ -113,7 +343,7 @@
                 <thead>
                     <tr>
                         <th>Pista</th>
-                        <th>Lunghezza (km)</th>
+                        <th>Lunghezza (m)</th>
                         <th>Tipo terreno</th>
                         <th></th>
                     </tr>
@@ -163,6 +393,10 @@
                     <th style="background-color: #5ca8d6;">Macchina</th>
                     <th style="background-color: #5ca8d6;">Tipo</th>
                     <th style="background-color: #5ca8d6;">Secondi sulla pista</th>
+                    <th style="background-color: #5ca8d6;">Esito</th>
+                    <th style="background-color: #5ca8d6;">Distanza percorsa (m)</th>
+                    <th style="background-color: #5ca8d6;">Giro nitro</th>
+                    <th style="background-color: #5ca8d6;">Punti</th>
                 </tr>
             </thead>
             <tbody>
@@ -171,7 +405,11 @@
                     <tr>
                         <td style="background-color: #9ccae6;">@m.Nome</td>
                         <td style="background-color: #9ccae6;">@m.Tipo</td>
-                        <td style="background-color: #9ccae6;">@m.Secondi</td>
+                        <td style="background-color: #9ccae6;">@(m.Finita ? "" : "*") @(m.Secondi.ToString())</td>
+                        <td style="background-color: #9ccae6;">@Esito(m.Finita)</td>
+                        <td style="background-color: #9ccae6;">@m.Distanza.ToString("0.#")</td>
+                        <td style="background-color: #9ccae6;">@GiroNitroTesto(m.GiroNitro)</td>
+                        <td style="background-color: #9ccae6;">@m.Punti</td>
                     </tr>
                 }
             </tbody>
@@ -179,7 +417,7 @@
     }
 };
 
-    // Sezione di destra: Nome macchina, Velocità, Secondi totali del campionato (tempi di tutte le piste sommati)
+    // Sezione di destra (classifica): Posizione, Macchina, Velocità, Punti, Vittorie, Ritiri, Secondi totali del campionato (tempi di tutte le piste sommati)
     private RenderFragment MacchineDestra(DettaglioCampionato dettaglio) => (__builder) =>
     {
         <h4 class="mb-2 mt-3 font-weight-bold border-bottom">Macchine del campionato</h4>
@@ -193,8 +431,12 @@
             <table class="table table-sm mb-3">
                 <thead>
                     <tr>
+                        <th>Pos.</th>
                         <th>Macchina</th>
                         <th>Velocità (km/h)</th>
+                        <th>Punti</th>
+                        <th>Vittorie</th>
+                        <th>Ritiri</th>
                         <th>Secondi totali</th>
                     </tr>
                 </thead>
@@ -202,8 +444,12 @@
                     @foreach (var m in dettaglio.Macchine)
                     {
                         <tr>
+                            <td>@m.Posizione</td>
                             <td>@m.Nome</td>
                             <td>@m.Velocita</td>
+                            <td>@m.Punti</td>
+                            <td>@m.Vittorie</td>
+                            <td>@m.Ritiri</td>
                             <td>@m.SecondiTotali</td>
                         </tr>
                     }
@@ -251,6 +497,10 @@
                     mp.IdPista,
                     mp.IdMacchina,
                     mp.SecondiTot,
+                    mp.Finita,
+                    mp.Distanza,
+                    mp.GiroUtilizzoNitro,
+                    mp.posizioneFinale,
                     Macchina = mp.IdMacchinaNavigation.Nome,
                     mp.IdMacchinaNavigation.Tipo,
                     mp.IdMacchinaNavigation.Velocita
@@ -265,16 +515,31 @@
                 .Select(x => new PistaCampionato(
                     x.Prima.IdPista, x.Prima.Nome, x.Prima.Lunghezza, x.Prima.TipoTerreno,
                     risultati.Where(r => r.IdPista == x.Prima.IdPista)
-                        .OrderBy(r => r.SecondiTot).ThenBy(r => r.Macchina)
-                        .Select(r => new MacchinaPista(r.Macchina, r.Tipo, r.SecondiTot))
+                        .OrderBy(r => r.posizioneFinale).ThenBy(r => r.Macchina)
+                        .Select(r => new MacchinaPista(r.Macchina, r.Tipo, r.SecondiTot, r.Finita, r.Distanza,
+                                                       r.GiroUtilizzoNitro, PuntiGara(r.posizioneFinale, r.Finita)))
                         .ToList()))
                 .ToList();
 
-            // Secondi totali del campionato = somma dei secondi della macchina su tutte le piste
-            var macchine = risultati
+            // Classifica del campionato (stessi criteri della simulazione): punti, vittorie, meno ritiri, tempo totale.
+            // Secondi totali = somma dei secondi della macchina su tutte le piste.
+            var classifica = risultati
                 .GroupBy(r => r.IdMacchina)
-                .Select(g => new MacchinaCampionato(g.First().Macchina, g.First().Velocita, g.Sum(r => r.SecondiTot)))
-                .OrderBy(m => m.SecondiTotali).ThenBy(m => m.Nome)
+                .Select(g => new
+                {
+                    Nome = g.First().Macchina,
+                    Velocita = g.First().Velocita,
+                    Punti = g.Sum(r => PuntiGara(r.posizioneFinale, r.Finita)),
+                    Vittorie = g.Count(r => r.posizioneFinale == 1 && r.Finita),
+                    Ritiri = g.Count(r => !r.Finita),
+                    Secondi = g.Sum(r => r.SecondiTot)
+                })
+                .OrderByDescending(x => x.Punti).ThenByDescending(x => x.Vittorie)
+                .ThenBy(x => x.Ritiri).ThenBy(x => x.Secondi).ThenBy(x => x.Nome)
+                .ToList();
+
+            var macchine = classifica
+                .Select((x, i) => new MacchinaCampionato(i + 1, x.Nome, x.Velocita, x.Punti, x.Vittorie, x.Ritiri, x.Secondi))
                 .ToList();
 
             _dettagli[idCampionato] = new DettaglioCampionato(piste, macchine);
@@ -287,3 +552,6 @@
         }
     }
 }
+
+@* riga 166 <td style="background-color: #d1c4e9;">@(m.Finita ? m.Secondi.ToString() : "—")</td> *@
+@* riga 376 <td style="background-color: #9ccae6;">@(m.Finita ? m.Secondi.ToString() : "—")</td> *@

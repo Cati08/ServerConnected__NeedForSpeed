@@ -1,0 +1,258 @@
+USE [zStage_Store]
+GO
+
+/****** Object:  View [dbo].[CampionatiLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+CREATE    VIEW [dbo].[CampionatiLista] AS
+SELECT Id, Nome, Durata, DataInizio,
+CONCAT(Nome, ' (', DataInizio,')') AS CampionatoData,
+DATEADD( day, Durata-1, DataInizio) AS DataFine 
+FROM Campionati;
+GO
+
+/****** Object:  View [dbo].[CampionatiPisteLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+-- Piste che compongono i campionati (ex FormatoDaLista)
+CREATE    VIEW [dbo].[CampionatiPisteLista] AS
+SELECT c.Nome AS NomeCampionato,
+       p.Nome AS NomePista,
+       cp.Id,
+       p.TipoTerreno,
+       p.Lunghezza,
+       cp.DataInizio
+FROM CampionatiPiste cp
+JOIN Campionati c ON c.Id = cp.IdCampionato
+
+JOIN Piste      p ON p.Id = cp.IdPista;
+GO
+
+/****** Object:  View [dbo].[MacchineCampionatiLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE   VIEW [dbo].[MacchineCampionatiLista] AS
+SELECT mc.Id,
+       c.Nome AS NomeCampionato,
+       m.Nome AS NomeMacchina
+FROM dbo.MacchineCampionati mc
+JOIN dbo.Campionati c ON c.Id = mc.IdCampionato
+JOIN dbo.Macchine   m ON m.Id = mc.IdMacchina;
+GO
+
+/****** Object:  View [dbo].[MacchineLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE   VIEW [dbo].[MacchineLista] AS
+SELECT m.Id,
+       m.IdPilota, 
+       m.Nome, 
+       m.Tipo, 
+       m.Velocita,
+       m.SaluteMaxGomme, 
+       m.TempoRicaricaGomme, 
+       m.ConsumoGomme,
+       m.CarburanteMax, 
+       m.ConsumoCarburante, 
+       m.TempoRicaricaCarburante,
+       m.ModalitaNitro, 
+       m.VelocitaNitro, 
+       m.ConsumoNitro,
+       COALESCE(s.Nome, p.NomeScuderia) AS NomeScuderia,
+       CONCAT(p.Nome, ' ', p.Cognome)   AS NominativoPilota
+FROM dbo.Macchine m
+LEFT JOIN dbo.Piloti p ON p.Id = m.IdPilota
+OUTER APPLY (SELECT TOP (1) sc.Nome
+             FROM dbo.MacchineScuderie ms
+             JOIN dbo.Scuderie sc ON sc.Id = ms.IdScuderia
+             WHERE ms.IdMacchina = m.Id) s;
+GO
+
+/****** Object:  View [dbo].[MacchinePisteLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+/* =====================================================================
+   NeedForSpeed - MacchinePisteLista: aggiunge TipoTerreno (della pista)
+   così la lista delle gare lo mostra come colonna normale.
+   Unica modifica rispetto alla vista attuale: la riga p.TipoTerreno.
+   ===================================================================== */
+CREATE   VIEW [dbo].[MacchinePisteLista] AS
+SELECT mp.Id,
+       c.Id AS IdCampionato,
+       c.Nome  AS NomeCampionato,   -- NULL per le gare singole
+       p.Nome  AS NomePista,
+       m.Nome  AS NomeMacchina,
+       m.Tipo,
+       mp.SecondiTot,
+       p.Lunghezza AS 'Lunghezza pista',
+       p.TipoTerreno,
+       mp.Distanza AS 'distanza percorsa',
+       mp.Finita,
+       mp.GiroUtilizzoNitro,
+       mp.posizioneFinale,
+       mp.DataInizio,
+       CAST(
+               CASE
+                WHEN mp.IdCampionato IS NOT NULL THEN 1 
+                ELSE 0
+               END
+       AS BIT) AS InCampionato
+
+FROM MacchinePiste mp
+JOIN Piste    p ON p.Id = mp.IdPista
+JOIN Macchine m ON m.Id = mp.IdMacchina
+LEFT JOIN Campionati c ON c.Id = mp.IdCampionato;
+GO
+
+/****** Object:  View [dbo].[MacchineScuderieLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE VIEW [dbo].[MacchineScuderieLista] AS
+	SELECT Id, IdMacchina, IdScuderia
+	FROM MacchineScuderie
+GO
+
+/****** Object:  View [dbo].[PilotiLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE       VIEW [dbo].[PilotiLista] AS
+SELECT Id, Nome, Cognome, Esperienza, NomeScuderia, VittorieCampionati, VittorieGare
+FROM Piloti;
+GO
+
+/****** Object:  View [dbo].[PilotiPisteLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+CREATE    VIEW [dbo].[PilotiPisteLista] AS
+SELECT 
+    PP.Id,
+    CONCAT(Pil.Nome, ' ', Pil.Cognome) AS NominativoPilota,
+    Pis.Nome AS NomePista,
+    PP.Esperienza,
+    Pil.Esperienza AS 'Esperienza totale'
+FROM PilotiPiste PP
+INNER JOIN Piloti Pil ON Pil.Id = PP.IdPilota
+INNER JOIN Piste Pis ON Pis.Id = PP.IdPista
+GO
+
+/****** Object:  View [dbo].[PilotiScuderieLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+CREATE VIEW [dbo].[PilotiScuderieLista] AS 
+	SELECT Id, IdPilota, IdScuderia
+	FROM PilotiScuderie
+GO
+
+/****** Object:  View [dbo].[PisteLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE VIEW [dbo].[PisteLista] AS
+SELECT Id, Nome, TipoTerreno, Lunghezza
+FROM Piste;
+GO
+
+/****** Object:  View [dbo].[RichiesteUtentiLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+CREATE     VIEW [dbo].[RichiesteUtentiLista] AS 
+    SELECT 
+        ru.Id,
+        m.Nome AS NomeMacchina,
+        u.Username AS NomeUtente,
+        c.Nome AS NomeCampionato,
+        c.DataInizio AS DataCampionato,
+        p.Nome AS NomePista,
+        ru.DataRichiesta,
+        ru.Esito
+ FROM RichiesteUtenti ru
+ INNER JOIN Macchine m ON m.Id = ru.IdMacchina
+ INNER JOIN Utenti u ON u.Id = ru.IdUtente
+ LEFT JOIN Campionati c ON c.Id = ru.IdCampionato
+ LEFT JOIN Piste p ON p.Id = ru.[IdPista];
+GO
+
+/****** Object:  View [dbo].[ScuderieLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+CREATE   VIEW [dbo].[ScuderieLista] AS
+	SELECT Id, Nome, VittorieGare, VittorieCampionati
+	FROM Scuderie
+GO
+
+/****** Object:  View [dbo].[UtentiLista]    Script Date: 03-Dec-26 2:44:01 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+CREATE    VIEW [dbo].[UtentiLista] AS
+SELECT Id, Username, Ruolo, Password_hash FROM Utenti;
+GO
+
+

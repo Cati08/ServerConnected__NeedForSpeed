@@ -1,0 +1,21 @@
+CREATE TABLE MacchinePiste(
+    SecondiTot INT NOT NULL,
+    Finita BIT NOT NULL,
+    Distanza FLOAT NOT NULL,
+    IdPista UNIQUEIDENTIFIER NOT NULL,
+    IdMacchina UNIQUEIDENTIFIER NOT NULL,
+    IdCampionato UNIQUEIDENTIFIER NULL,
+    DataInizio DATE NOT NULL,
+    GiroUtilizzoNitro SMALLINT NULL,
+    posizioneFinale SMALLINT NOT NULL,
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    FOREIGN KEY (IdMacchina) REFERENCES Macchine(Id),
+    FOREIGN KEY (IdPista) REFERENCES Piste(Id),
+    CONSTRAINT FK_MacchinePiste_Iscrizione
+        FOREIGN KEY (IdCampionato, IdMacchina)
+        REFERENCES MacchineCampionati(IdCampionato, IdMacchina),
+    CONSTRAINT FK_MacchinePiste_Tappa
+        FOREIGN KEY (IdCampionato, IdPista, DataInizio)
+        REFERENCES CampionatiPiste(IdCampionato, IdPista, DataInizio)
+        ON UPDATE CASCADE
+);

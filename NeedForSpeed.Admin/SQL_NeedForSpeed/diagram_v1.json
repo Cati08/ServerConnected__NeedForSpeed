@@ -151,7 +151,7 @@
       "id": "g0y476t",
       "kind": "entity",
       "name": "Pilota",
-      "x": -552,
+      "x": -1104,
       "y": 168,
       "attributes": [
         {
@@ -175,6 +175,123 @@
         {
           "id": "t9s2lhx",
           "name": "EsperienzaGenerale",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "zeqa6sa",
+          "name": "VittorieGare",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "dphtuyy",
+          "name": "VittorieCampionati",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "5lp5m0x",
+      "kind": "entity",
+      "name": "RichiestaUtente",
+      "x": -96,
+      "y": -96,
+      "attributes": [
+        {
+          "id": "qh9jkf6",
+          "name": "IdUtente",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "2cscs8s",
+          "name": "IdMacchina",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "6u33evx",
+          "name": "IdCampionato",
+          "identifier": false,
+          "card": "0,1"
+        },
+        {
+          "id": "du0m9yd",
+          "name": "DataRichiesta",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "sunf05v",
+          "name": "IdPista",
+          "identifier": false,
+          "card": "0,1"
+        },
+        {
+          "id": "x8px28x",
+          "name": "Esito",
+          "identifier": false,
+          "card": "0,1"
+        }
+      ]
+    },
+    {
+      "id": "9fomqcw",
+      "kind": "entity",
+      "name": "Utente",
+      "x": -96,
+      "y": -408,
+      "attributes": [
+        {
+          "id": "gpd08h0",
+          "name": "Username",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "8cfhl38",
+          "name": "Password",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "szlfitk",
+          "name": "DataCreazione",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "wcv7rbs",
+          "name": "Ruolo",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "ca7zyea",
+      "kind": "entity",
+      "name": "Scuderia",
+      "x": -564,
+      "y": 168,
+      "attributes": [
+        {
+          "id": "54ee17o",
+          "name": "NomeScuderia",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "99pxbp8",
+          "name": "VittorieGare",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "tby79c7",
+          "name": "VittorieCampionati",
           "identifier": false,
           "card": "1,1"
         }
@@ -291,8 +408,8 @@
           "identifying": false
         },
         {
-          "id": "1ix2n9r",
-          "entityId": "g0y476t",
+          "id": "1u8snu3",
+          "entityId": "ca7zyea",
           "card": "1,N",
           "identifying": false
         }
@@ -315,6 +432,12 @@
         {
           "id": "zjo57wg",
           "entityId": "fvj75ef",
+          "card": "1,N",
+          "identifying": false
+        },
+        {
+          "id": "6pphg87",
+          "entityId": "5lp5m0x",
           "card": "1,N",
           "identifying": false
         }
@@ -344,6 +467,50 @@
         {
           "id": "jlcbor2",
           "entityId": "g0y476t",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "4k3c02c",
+      "kind": "relationship",
+      "name": "Invia",
+      "x": -96,
+      "y": -252,
+      "attributes": [],
+      "links": [
+        {
+          "id": "buiqj2t",
+          "entityId": "9fomqcw",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "yhr7hm6",
+          "entityId": "5lp5m0x",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "gmrbx3b",
+      "kind": "relationship",
+      "name": "fa parte",
+      "x": -804,
+      "y": 168,
+      "attributes": [],
+      "links": [
+        {
+          "id": "8v0w55y",
+          "entityId": "g0y476t",
+          "card": "1,1",
+          "identifying": false
+        },
+        {
+          "id": "vglih97",
+          "entityId": "ca7zyea",
           "card": "1,N",
           "identifying": false
         }

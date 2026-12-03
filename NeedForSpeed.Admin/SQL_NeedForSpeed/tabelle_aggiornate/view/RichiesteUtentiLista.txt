@@ -1,0 +1,14 @@
+CREATE VIEW RichiesteUtentiLista AS
+SELECT ru.Id,
+       m.Nome AS NomeMacchina,
+       u.Username AS NomeUtente,
+       c.Nome AS NomeCampionato,
+       c.DataInizio AS DataCampionato,
+       p.Nome AS NomePista,
+       ru.DataRichiesta,
+       ru.Esito
+FROM RichiesteUtenti ru
+INNER JOIN Macchine m ON m.Id = ru.IdMacchina
+INNER JOIN Utenti   u ON u.Id = ru.IdUtente
+LEFT JOIN Campionati c ON c.Id = ru.IdCampionato
+LEFT JOIN Piste      p ON p.Id = ru.IdPista;

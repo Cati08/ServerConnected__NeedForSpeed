@@ -1,0 +1,7 @@
+CREATE VIEW MacchineCampionatiLista AS
+SELECT mc.Id,
+       c.Nome AS NomeCampionato,
+       m.Nome AS NomeMacchina
+FROM MacchineCampionati mc
+JOIN Campionati c ON c.Id = mc.IdCampionato
+JOIN Macchine   m ON m.Id = mc.IdMacchina;

@@ -1,0 +1,9 @@
+CREATE TABLE Piloti(
+    Nome VARCHAR(32) NULL,
+    Cognome VARCHAR(32) NULL,
+    Esperienza INT NOT NULL,
+    NomeScuderia VARCHAR(32) NOT NULL DEFAULT 'Scuderia1',
+    VittorieGare INT NOT NULL DEFAULT 0,
+    VittorieCampionati INT NOT NULL DEFAULT 0,
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY
+);

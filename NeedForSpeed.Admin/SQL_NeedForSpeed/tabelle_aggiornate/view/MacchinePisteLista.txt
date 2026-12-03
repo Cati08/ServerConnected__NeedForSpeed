@@ -1,0 +1,25 @@
+CREATE VIEW MacchinePisteLista AS
+SELECT mp.Id,
+       c.Id AS IdCampionato,
+       c.Nome  AS NomeCampionato,   -- NULL per le gare singole
+       p.Nome  AS NomePista,
+       m.Nome  AS NomeMacchina,
+       m.Tipo,
+       mp.SecondiTot,
+       p.Lunghezza AS 'Lunghezza pista',
+       p.TipoTerreno,
+       mp.Distanza AS 'distanza percorsa',
+       mp.Finita,
+       mp.GiroUtilizzoNitro,
+       mp.posizioneFinale,
+       mp.DataInizio,
+       CAST(
+           CASE
+               WHEN mp.IdCampionato IS NOT NULL THEN 1
+               ELSE 0
+           END
+       AS BIT) AS InCampionato
+FROM MacchinePiste mp
+JOIN Piste    p ON p.Id = mp.IdPista
+JOIN Macchine m ON m.Id = mp.IdMacchina
+LEFT JOIN Campionati c ON c.Id = mp.IdCampionato;

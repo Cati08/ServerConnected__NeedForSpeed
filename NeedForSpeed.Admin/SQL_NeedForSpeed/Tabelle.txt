@@ -1,0 +1,520 @@
+USE [zStage_Store]
+GO
+
+/****** Object:  Table [dbo].[Campionati]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Campionati](
+	[Nome] [varchar](32) NOT NULL,
+	[Durata] [int] NOT NULL,
+	[DataInizio] [date] NOT NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[CampionatiPiste]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[CampionatiPiste](
+	[IdCampionato] [uniqueidentifier] NOT NULL,
+	[IdPista] [uniqueidentifier] NOT NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+	[DataInizio] [date] NOT NULL,
+ CONSTRAINT [PK_CampionatiPiste] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_CampionatiPiste] UNIQUE NONCLUSTERED 
+(
+	[IdCampionato] ASC,
+	[IdPista] ASC,
+	[DataInizio] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[Macchine]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Macchine](
+	[Nome] [varchar](32) NOT NULL,
+	[Tipo] [varchar](32) NOT NULL,
+	[Velocita] [float] NOT NULL,
+	[SaluteMaxGomme] [float] NOT NULL,
+	[TempoRicaricaGomme] [float] NOT NULL,
+	[ConsumoGomme] [float] NOT NULL,
+	[CarburanteMax] [float] NOT NULL,
+	[ConsumoCarburante] [float] NOT NULL,
+	[TempoRicaricaCarburante] [float] NOT NULL,
+	[ModalitaNitro] [int] NOT NULL,
+	[VelocitaNitro] [float] NOT NULL,
+	[ConsumoNitro] [float] NOT NULL,
+	[IdPilota] [uniqueidentifier] NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_Macchine_Nome] UNIQUE NONCLUSTERED 
+(
+	[Nome] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[MacchineCampionati]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[MacchineCampionati](
+	[IdCampionato] [uniqueidentifier] NOT NULL,
+	[IdMacchina] [uniqueidentifier] NOT NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_MacchineCampionati] UNIQUE NONCLUSTERED 
+(
+	[IdCampionato] ASC,
+	[IdMacchina] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[MacchinePiste]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[MacchinePiste](
+	[SecondiTot] [int] NOT NULL,
+	[Finita] [bit] NOT NULL,
+	[Distanza] [float] NOT NULL,
+	[IdPista] [uniqueidentifier] NOT NULL,
+	[IdMacchina] [uniqueidentifier] NOT NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+	[IdCampionato] [uniqueidentifier] NULL,
+	[DataInizio] [date] NOT NULL,
+	[GiroUtilizzoNitro] [smallint] NULL,
+	[posizioneFinale] [smallint] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[MacchineScuderie]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[MacchineScuderie](
+	[Id] [uniqueidentifier] NOT NULL,
+	[IdMacchina] [uniqueidentifier] NOT NULL,
+	[IdScuderia] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[Piloti]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Piloti](
+	[Nome] [varchar](32) NULL,
+	[Cognome] [varchar](32) NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+	[Esperienza] [int] NOT NULL,
+	[NomeScuderia] [varchar](32) NOT NULL,
+	[VittorieGare] [int] NOT NULL,
+	[VittorieCampionati] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[PilotiPiste]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[PilotiPiste](
+	[Id] [uniqueidentifier] NOT NULL,
+	[IdPilota] [uniqueidentifier] NOT NULL,
+	[IdPista] [uniqueidentifier] NOT NULL,
+	[Esperienza] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_PilotiPiste] UNIQUE NONCLUSTERED 
+(
+	[IdPilota] ASC,
+	[IdPista] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[PilotiScuderie]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[PilotiScuderie](
+	[Id] [uniqueidentifier] NOT NULL,
+	[IdPilota] [uniqueidentifier] NOT NULL,
+	[IdScuderia] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[Piste]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Piste](
+	[Nome] [varchar](32) NOT NULL,
+	[Lunghezza] [int] NOT NULL,
+	[TipoTerreno] [varchar](32) NOT NULL,
+	[Id] [uniqueidentifier] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[RichiesteUtenti]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[RichiesteUtenti](
+	[Id] [uniqueidentifier] NOT NULL,
+	[IdUtente] [uniqueidentifier] NOT NULL,
+	[IdMacchina] [uniqueidentifier] NOT NULL,
+	[IdCampionato] [uniqueidentifier] NULL,
+	[DataRichiesta] [datetime2](7) NOT NULL,
+	[Esito] [bit] NULL,
+	[IdPista] [uniqueidentifier] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[Scuderie]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Scuderie](
+	[Id] [uniqueidentifier] NOT NULL,
+	[Nome] [varchar](32) NOT NULL,
+	[VittorieGare] [int] NOT NULL,
+	[VittorieCampionati] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[Nome] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+/****** Object:  Table [dbo].[Utenti]    Script Date: 03-Dec-26 2:44:36 PM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[Utenti](
+	[Id] [uniqueidentifier] NOT NULL,
+	[Username] [varchar](64) NOT NULL,
+	[Password_hash] [varchar](255) NOT NULL,
+	[created_at] [datetime2](7) NOT NULL,
+	[Ruolo] [varchar](16) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[Username] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Campionati] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[CampionatiPiste] ADD  CONSTRAINT [DF_CampionatiPiste_Id]  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Macchine] ADD  DEFAULT ((100)) FOR [SaluteMaxGomme]
+GO
+
+ALTER TABLE [dbo].[Macchine] ADD  DEFAULT ((180)) FOR [TempoRicaricaGomme]
+GO
+
+ALTER TABLE [dbo].[Macchine] ADD  DEFAULT ((200)) FOR [CarburanteMax]
+GO
+
+ALTER TABLE [dbo].[Macchine] ADD  DEFAULT ((60)) FOR [TempoRicaricaCarburante]
+GO
+
+ALTER TABLE [dbo].[Macchine] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[MacchineCampionati] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[MacchinePiste] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[MacchineScuderie] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Piloti] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Piloti] ADD  DEFAULT ('Scuderia1') FOR [NomeScuderia]
+GO
+
+ALTER TABLE [dbo].[Piloti] ADD  CONSTRAINT [DF_Piloti_VittorieGare]  DEFAULT ((0)) FOR [VittorieGare]
+GO
+
+ALTER TABLE [dbo].[Piloti] ADD  CONSTRAINT [DF_Piloti_VittorieCampionati]  DEFAULT ((0)) FOR [VittorieCampionati]
+GO
+
+ALTER TABLE [dbo].[PilotiPiste] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[PilotiScuderie] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Piste] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Scuderie] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Scuderie] ADD  DEFAULT ((0)) FOR [VittorieGare]
+GO
+
+ALTER TABLE [dbo].[Scuderie] ADD  DEFAULT ((0)) FOR [VittorieCampionati]
+GO
+
+ALTER TABLE [dbo].[Utenti] ADD  DEFAULT (newid()) FOR [Id]
+GO
+
+ALTER TABLE [dbo].[Utenti] ADD  DEFAULT (sysdatetime()) FOR [created_at]
+GO
+
+ALTER TABLE [dbo].[CampionatiPiste]  WITH CHECK ADD FOREIGN KEY([IdCampionato])
+REFERENCES [dbo].[Campionati] ([Id])
+GO
+
+ALTER TABLE [dbo].[CampionatiPiste]  WITH CHECK ADD FOREIGN KEY([IdPista])
+REFERENCES [dbo].[Piste] ([Id])
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD FOREIGN KEY([IdPilota])
+REFERENCES [dbo].[Piloti] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchineCampionati]  WITH CHECK ADD FOREIGN KEY([IdCampionato])
+REFERENCES [dbo].[Campionati] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchineCampionati]  WITH CHECK ADD FOREIGN KEY([IdMacchina])
+REFERENCES [dbo].[Macchine] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchinePiste]  WITH CHECK ADD FOREIGN KEY([IdMacchina])
+REFERENCES [dbo].[Macchine] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchinePiste]  WITH CHECK ADD FOREIGN KEY([IdPista])
+REFERENCES [dbo].[Piste] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchinePiste]  WITH CHECK ADD  CONSTRAINT [FK_MacchinePiste_Iscrizione] FOREIGN KEY([IdCampionato], [IdMacchina])
+REFERENCES [dbo].[MacchineCampionati] ([IdCampionato], [IdMacchina])
+GO
+
+ALTER TABLE [dbo].[MacchinePiste] CHECK CONSTRAINT [FK_MacchinePiste_Iscrizione]
+GO
+
+ALTER TABLE [dbo].[MacchinePiste]  WITH CHECK ADD  CONSTRAINT [FK_MacchinePiste_Tappa] FOREIGN KEY([IdCampionato], [IdPista], [DataInizio])
+REFERENCES [dbo].[CampionatiPiste] ([IdCampionato], [IdPista], [DataInizio])
+ON UPDATE CASCADE
+GO
+
+ALTER TABLE [dbo].[MacchinePiste] CHECK CONSTRAINT [FK_MacchinePiste_Tappa]
+GO
+
+ALTER TABLE [dbo].[MacchineScuderie]  WITH CHECK ADD FOREIGN KEY([IdMacchina])
+REFERENCES [dbo].[Macchine] ([Id])
+GO
+
+ALTER TABLE [dbo].[MacchineScuderie]  WITH CHECK ADD FOREIGN KEY([IdScuderia])
+REFERENCES [dbo].[Scuderie] ([Id])
+GO
+
+ALTER TABLE [dbo].[PilotiPiste]  WITH CHECK ADD FOREIGN KEY([IdPilota])
+REFERENCES [dbo].[Piloti] ([Id])
+GO
+
+ALTER TABLE [dbo].[PilotiPiste]  WITH CHECK ADD FOREIGN KEY([IdPista])
+REFERENCES [dbo].[Piste] ([Id])
+GO
+
+ALTER TABLE [dbo].[PilotiScuderie]  WITH CHECK ADD FOREIGN KEY([IdPilota])
+REFERENCES [dbo].[Piloti] ([Id])
+GO
+
+ALTER TABLE [dbo].[PilotiScuderie]  WITH CHECK ADD FOREIGN KEY([IdScuderia])
+REFERENCES [dbo].[Scuderie] ([Id])
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti]  WITH CHECK ADD FOREIGN KEY([IdUtente])
+REFERENCES [dbo].[Utenti] ([Id])
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti]  WITH CHECK ADD FOREIGN KEY([IdCampionato])
+REFERENCES [dbo].[Campionati] ([Id])
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti]  WITH CHECK ADD FOREIGN KEY([IdMacchina])
+REFERENCES [dbo].[Macchine] ([Id])
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti]  WITH CHECK ADD  CONSTRAINT [FK_RichiesteUtenti_Piste] FOREIGN KEY([IdPista])
+REFERENCES [dbo].[Piste] ([Id])
+GO
+
+ALTER TABLE [dbo].[RichiesteUtenti] CHECK CONSTRAINT [FK_RichiesteUtenti_Piste]
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([CarburanteMax]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([CarburanteMax]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([CarburanteMax]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ConsumoGomme]>=(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ConsumoGomme]>=(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ConsumoGomme]>=(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ConsumoCarburante]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ConsumoNitro]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([ModalitaNitro]>=(1) AND [ModalitaNitro]<=(4)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([SaluteMaxGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([SaluteMaxGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([SaluteMaxGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaCarburante]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaCarburante]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaGomme]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([TempoRicaricaCarburante]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([Velocita]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([Velocita]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([Velocita]>(0)))
+GO
+
+ALTER TABLE [dbo].[Macchine]  WITH CHECK ADD CHECK  (([VelocitaNitro]>(0)))
+GO
+
+

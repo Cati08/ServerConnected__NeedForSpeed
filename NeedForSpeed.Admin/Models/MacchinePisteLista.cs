@@ -19,14 +19,17 @@ public partial class MacchinePisteLista
     [Unicode(false)]
     public string NomeCampionato { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomePista { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string NomeMacchina { get; set; }
 
+    [Required]
     [StringLength(32)]
     [Unicode(false)]
     public string Tipo { get; set; }
@@ -35,6 +38,11 @@ public partial class MacchinePisteLista
 
     [Column("Lunghezza pista")]
     public int Lunghezza_pista { get; set; }
+
+    [Required]
+    [StringLength(32)]
+    [Unicode(false)]
+    public string TipoTerreno { get; set; }
 
     [Column("distanza percorsa")]
     public double distanza_percorsa { get; set; }

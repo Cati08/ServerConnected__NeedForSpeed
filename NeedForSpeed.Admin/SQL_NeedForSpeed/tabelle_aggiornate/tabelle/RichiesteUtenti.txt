@@ -1,0 +1,13 @@
+CREATE TABLE RichiesteUtenti(
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    IdUtente UNIQUEIDENTIFIER NOT NULL,
+    IdMacchina UNIQUEIDENTIFIER NOT NULL,
+    IdCampionato UNIQUEIDENTIFIER NULL,
+    IdPista UNIQUEIDENTIFIER NULL,
+    DataRichiesta DATETIME2 NOT NULL,
+    Esito BIT NULL,
+    FOREIGN KEY (IdUtente) REFERENCES Utenti(Id),
+    FOREIGN KEY (IdMacchina) REFERENCES Macchine(Id),
+    FOREIGN KEY (IdCampionato) REFERENCES Campionati(Id),
+    CONSTRAINT FK_RichiesteUtenti_Piste FOREIGN KEY (IdPista) REFERENCES Piste(Id)
+);

@@ -1,0 +1,568 @@
+{
+  "entities": [
+    {
+      "id": "mac",
+      "kind": "entity",
+      "name": "Macchina",
+      "x": 72,
+      "y": 432,
+      "attributes": [
+        {
+          "id": "a1",
+          "name": "Nome",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "a2",
+          "name": "Tipo",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a5",
+          "name": "Velocità",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a8",
+          "name": "SaluteMaxGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a10",
+          "name": "TempoRicaricaGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a11",
+          "name": "ConsumoGomme",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a13",
+          "name": "CarburanteMax",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a15",
+          "name": "ConsumoCarburante",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a17",
+          "name": "TempoRicaricaCarburante",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a18",
+          "name": "ModalitàNitro",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a19",
+          "name": "VelocitàNitro",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "a20",
+          "name": "ConsumoNitro",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "pis",
+      "kind": "entity",
+      "name": "Pista",
+      "x": 1044,
+      "y": 444,
+      "attributes": [
+        {
+          "id": "b1",
+          "name": "NomePista",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "b2",
+          "name": "Lunghezza",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "b3",
+          "name": "TipoTerreno",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "cam",
+      "kind": "entity",
+      "name": "Campionato",
+      "x": 540,
+      "y": 144,
+      "attributes": [
+        {
+          "id": "c1",
+          "name": "NomeCampionato",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "c2",
+          "name": "DataInizio",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "c3",
+          "name": "Durata",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "pil",
+      "kind": "entity",
+      "name": "Pilota",
+      "x": -1044,
+      "y": 408,
+      "attributes": [
+        {
+          "id": "d1",
+          "name": "Id",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "d2",
+          "name": "Nome",
+          "identifier": false,
+          "card": "0,1"
+        },
+        {
+          "id": "d3",
+          "name": "Cognome",
+          "identifier": false,
+          "card": "0,1"
+        },
+        {
+          "id": "d4",
+          "name": "EsperienzaGenerale",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "d5",
+          "name": "VittorieGare",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "d6",
+          "name": "VittorieCampionati",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "scu",
+      "kind": "entity",
+      "name": "Scuderia",
+      "x": -492,
+      "y": 408,
+      "attributes": [
+        {
+          "id": "e1",
+          "name": "NomeScuderia",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "e2",
+          "name": "VittorieGare",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "e3",
+          "name": "VittorieCampionati",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "ute",
+      "kind": "entity",
+      "name": "Utente",
+      "x": 780,
+      "y": -564,
+      "attributes": [
+        {
+          "id": "f1",
+          "name": "Username",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "f2",
+          "name": "Password",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "f3",
+          "name": "DataCreazione",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "f4",
+          "name": "Ruolo",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ]
+    },
+    {
+      "id": "ric",
+      "kind": "entity",
+      "name": "RichiestaUtente",
+      "x": 540,
+      "y": -288,
+      "attributes": [
+        {
+          "id": "g1",
+          "name": "DataRichiesta",
+          "identifier": true,
+          "card": "1,1"
+        },
+        {
+          "id": "g2",
+          "name": "Esito",
+          "identifier": false,
+          "card": "0,1"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "par",
+      "kind": "relationship",
+      "name": "Partecipa",
+      "x": 528,
+      "y": 444,
+      "attributes": [
+        {
+          "id": "r1",
+          "name": "SecondiTot",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r2",
+          "name": "Finita",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r3",
+          "name": "Distanza",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r4",
+          "name": "DataInizio",
+          "identifier": false,
+          "card": "1,1"
+        },
+        {
+          "id": "r5",
+          "name": "IsInCampionato",
+          "identifier": false,
+          "card": "1,1",
+          "derived": true
+        },
+        {
+          "id": "r6",
+          "name": "GiroUtilizzoNitro",
+          "identifier": false,
+          "card": "0,1"
+        },
+        {
+          "id": "r7",
+          "name": "PosizioneFinale",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
+      "links": [
+        {
+          "id": "l1",
+          "entityId": "mac",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l2",
+          "entityId": "pis",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "fda",
+      "kind": "relationship",
+      "name": "Formato da",
+      "x": 732,
+      "y": 264,
+      "attributes": [
+        {
+          "id": "r8",
+          "name": "data",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
+      "links": [
+        {
+          "id": "l3",
+          "entityId": "pis",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l4",
+          "entityId": "cam",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "ass",
+      "kind": "relationship",
+      "name": "Assegnato a",
+      "x": -204,
+      "y": 420,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l5",
+          "entityId": "mac",
+          "card": "0,1",
+          "identifying": false
+        },
+        {
+          "id": "l6",
+          "entityId": "scu",
+          "card": "0,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "isc",
+      "kind": "relationship",
+      "name": "Iscritta a",
+      "x": 312,
+      "y": 288,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l7",
+          "entityId": "mac",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l8",
+          "entityId": "cam",
+          "card": "0,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "acq",
+      "kind": "relationship",
+      "name": "Acquisisce Esperienza",
+      "x": 288,
+      "y": 924,
+      "attributes": [
+        {
+          "id": "r9",
+          "name": "EsperienzaSuPista",
+          "identifier": false,
+          "card": "1,1"
+        }
+      ],
+      "links": [
+        {
+          "id": "l9",
+          "entityId": "pis",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l10",
+          "entityId": "pil",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "fap",
+      "kind": "relationship",
+      "name": "fa parte",
+      "x": -768,
+      "y": 408,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l11",
+          "entityId": "pil",
+          "card": "1,1",
+          "identifying": false
+        },
+        {
+          "id": "l12",
+          "entityId": "scu",
+          "card": "1,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "gui",
+      "kind": "relationship",
+      "name": "Guida",
+      "x": -480,
+      "y": 252,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l13",
+          "entityId": "pil",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l14",
+          "entityId": "mac",
+          "card": "0,1",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "inv",
+      "kind": "relationship",
+      "name": "Invia",
+      "x": 540,
+      "y": -576,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l15",
+          "entityId": "ute",
+          "card": "0,N",
+          "identifying": false
+        },
+        {
+          "id": "l16",
+          "entityId": "ric",
+          "card": "1,1",
+          "identifying": true
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "kind": "relationship",
+      "name": "Richiede",
+      "x": 72,
+      "y": -84,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l17",
+          "entityId": "ric",
+          "card": "1,1",
+          "identifying": false
+        },
+        {
+          "id": "l18",
+          "entityId": "mac",
+          "card": "0,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "rica",
+      "kind": "relationship",
+      "name": "Per campionato",
+      "x": 540,
+      "y": -84,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l19",
+          "entityId": "ric",
+          "card": "0,1",
+          "identifying": false
+        },
+        {
+          "id": "l20",
+          "entityId": "cam",
+          "card": "0,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "ripi",
+      "kind": "relationship",
+      "name": "Per pista",
+      "x": 1044,
+      "y": -84,
+      "attributes": [],
+      "links": [
+        {
+          "id": "l21",
+          "entityId": "ric",
+          "card": "0,1",
+          "identifying": false
+        },
+        {
+          "id": "l22",
+          "entityId": "pis",
+          "card": "0,N",
+          "identifying": false
+        }
+      ]
+    }
+  ],
+  "generalizations": []
+}
