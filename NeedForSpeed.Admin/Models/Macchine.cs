@@ -46,9 +46,15 @@ public partial class Macchine
     [Key]
     public Guid Id { get; set; }
 
+    public Guid? IdUtente { get; set; }
+
     [ForeignKey("IdPilota")]
     [InverseProperty("Macchine")]
     public virtual Piloti IdPilotaNavigation { get; set; }
+
+    [ForeignKey("IdUtente")]
+    [InverseProperty("Macchine")]
+    public virtual Utenti IdUtenteNavigation { get; set; }
 
     [InverseProperty("IdMacchinaNavigation")]
     public virtual ICollection<MacchineCampionati> MacchineCampionati { get; set; } = new List<MacchineCampionati>();

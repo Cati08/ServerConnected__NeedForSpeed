@@ -15,6 +15,8 @@ public partial class MacchineLista
 
     public Guid? IdPilota { get; set; }
 
+    public Guid? IdUtente { get; set; }
+
     [Required]
     [StringLength(32)]
     [Unicode(false)]

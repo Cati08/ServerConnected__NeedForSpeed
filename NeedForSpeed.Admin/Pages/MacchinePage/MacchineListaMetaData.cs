@@ -31,10 +31,16 @@ namespace NeedForSpeed.Admin.Pages.MacchinePage
         [KeyValuePair("Casual", "Casual")]
         public string Tipo { get; set; }
 
-        [Display(Name = "Pilota", AutoGenerateField = false, Order = 4)] 
+        [Display(AutoGenerateField = false)] 
         [Filter(Name = "Pilota", Order = 4)]
         [DropDownList(typeof(Piloti), "Id", null, new[] { "Nome", " ", "Cognome" }, AllowNullValue = true, OrderByCondition = "Nome ASC")]
         public Guid IdPilota { get; set; }
+
+        [Display(AutoGenerateField = false)]
+        [Filter(Name = "Personalizzate da", Order = 5)]
+        [DropDownList(typeof(Utenti), "Id", null, new[] { "Username" }, AllowNullValue = true, OrderByCondition = "Username ASC")]
+        public Guid? IdUtente { get; set; }
+
 
         [Display(Name = "Pilota", AutoGenerateFilter = false, Order = 4)]
         public string NominativoPilota { get; set; }

@@ -32,5 +32,8 @@ public partial class Utenti
     public string Ruolo { get; set; }
 
     [InverseProperty("IdUtenteNavigation")]
+    public virtual ICollection<Macchine> Macchine { get; set; } = new List<Macchine>();
+
+    [InverseProperty("IdUtenteNavigation")]
     public virtual ICollection<RichiesteUtenti> RichiesteUtenti { get; set; } = new List<RichiesteUtenti>();
 }

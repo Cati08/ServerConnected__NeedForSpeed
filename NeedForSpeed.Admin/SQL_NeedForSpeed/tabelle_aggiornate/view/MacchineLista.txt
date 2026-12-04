@@ -1,23 +1,31 @@
-CREATE VIEW MacchineLista AS
+CREATE VIEW [dbo].[MacchineLista] AS
 SELECT m.Id,
-       m.IdPilota,
-       m.Nome,
-       m.Tipo,
+       m.IdPilota, 
+       m.IdUtente,
+       m.Nome, 
+       m.Tipo, 
        m.Velocita,
-       m.SaluteMaxGomme,
-       m.TempoRicaricaGomme,
+       m.SaluteMaxGomme, 
+       m.TempoRicaricaGomme, 
        m.ConsumoGomme,
-       m.CarburanteMax,
-       m.ConsumoCarburante,
+       m.CarburanteMax, 
+       m.ConsumoCarburante, 
        m.TempoRicaricaCarburante,
-       m.ModalitaNitro,
-       m.VelocitaNitro,
+       m.ModalitaNitro, 
+       m.VelocitaNitro, 
        m.ConsumoNitro,
+       
        COALESCE(s.Nome, p.NomeScuderia) AS NomeScuderia,
        CONCAT(p.Nome, ' ', p.Cognome)   AS NominativoPilota
-FROM Macchine m
-LEFT JOIN Piloti p ON p.Id = m.IdPilota
+FROM dbo.Macchine m
+LEFT JOIN dbo.Piloti p ON p.Id = m.IdPilota
+LEFT JOIN dbo.Utenti u ON u.Id = m.IdUtente
+
+--Se la macchina ha una scuderia in MacchineScuderie, il valore finisce in s.Nome;
+--se non ce l'ha, non scarta la macchina ma restituisce s.Nome = NULL 
+--(che poi COALESCE(s.Nome, p.NomeScuderia) sostituisce con la scuderia del pilota).
+
 OUTER APPLY (SELECT TOP (1) sc.Nome
-             FROM MacchineScuderie ms
-             JOIN Scuderie sc ON sc.Id = ms.IdScuderia
+             FROM dbo.MacchineScuderie ms
+             JOIN dbo.Scuderie sc ON sc.Id = ms.IdScuderia
              WHERE ms.IdMacchina = m.Id) s;

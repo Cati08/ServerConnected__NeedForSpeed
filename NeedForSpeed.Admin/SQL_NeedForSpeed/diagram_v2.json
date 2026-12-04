@@ -211,8 +211,8 @@
       "id": "ute",
       "kind": "entity",
       "name": "Utente",
-      "x": 780,
-      "y": -564,
+      "x": -60,
+      "y": -444,
       "attributes": [
         {
           "id": "f1",
@@ -559,6 +559,28 @@
           "id": "l22",
           "entityId": "pis",
           "card": "0,N",
+          "identifying": false
+        }
+      ]
+    },
+    {
+      "id": "cwqqtnh",
+      "kind": "relationship",
+      "name": "Personalizza",
+      "x": -156,
+      "y": -12,
+      "attributes": [],
+      "links": [
+        {
+          "id": "0ehhh2t",
+          "entityId": "mac",
+          "card": "0,1",
+          "identifying": false
+        },
+        {
+          "id": "5uoowt9",
+          "entityId": "ute",
+          "card": "0,1",
           "identifying": false
         }
       ]

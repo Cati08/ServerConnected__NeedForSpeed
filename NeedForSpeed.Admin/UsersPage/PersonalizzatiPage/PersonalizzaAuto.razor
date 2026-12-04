@@ -1,0 +1,431 @@
+﻿@page "/personalizzaauto"
+@page "/personalizzaauto/{PrimaryKeysParam}"
+@layout UserLayout
+
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@using NeedForSpeed.Admin
+@using NeedForSpeed.Admin.Models
+
+@implements IDisposable
+
+@inject IDbContextFactory<MainDbContext> _dbFactory
+@inject NavigationManager _navigationManager
+@inject AuthenticationStateProvider _authProvider
+@inject ILogger<PersonalizzaAuto> _logger
+
+@* Error message *@
+<div class="mt-3">
+    <MessageErrorPanel @ref="_errorMessage" />
+</div>
+
+@* Messaggio informativo (es. nitro corretto in automatico) *@
+@if (!string.IsNullOrEmpty(_messaggioInfo))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @_messaggioInfo
+        <button type="button" class="close" @onclick="() => _messaggioInfo = null">
+            <span>&times;</span>
+        </button>
+    </div>
+}
+
+@if (!_itemFound.HasValue)
+{
+    <div class="text-muted my-3">Caricamento in corso...</div>
+}
+else
+{
+    <div class="d-flex flex-row align-items-center">
+        @if (_itemFound.Value)
+        {
+            @if (_isNew)
+            {
+                <div class="page-title ml-2"><b>Crea la tua auto</b></div>
+            }
+            else
+            {
+                <div class="page-title ml-2"><b>La mia auto - @_item?.Nome</b></div>
+
+                @if (!_bloccata)
+                {
+                    <div class="vertical-divider" />
+
+                    <Blazorise.Bootstrap.Switch TValue="bool"
+                                                Checked="@(!_isDisabled)"
+                                                CheckedChanged="@((e) => _isDisabled = !e)"
+                                                Size="Blazorise.Size.Medium">
+                        @(_isDisabled ? "Modifica disabilitata" : "Modifica abilitata")
+                    </Blazorise.Bootstrap.Switch>
+                }
+            }
+        }
+        else
+        {
+            @if (!_errorMessage.CheckMessageError())
+            {
+                <div class="page-title ml-2">Elemento non trovato</div>
+            }
+        }
+    </div>
+
+    <div class="row no-gutters">
+        <div class="col-12 col-lg-10 col-xl-9">
+            @if (_itemFound.Value)
+            {
+                @if (_isNew)
+                {
+                    <div class="text-muted small my-2">Puoi creare una sola auto personalizzata.</div>
+                }
+
+                @if (_bloccata)
+                {
+                    <div class="alert alert-warning my-2">
+                        Questa auto è già iscritta a un campionato o ha corso delle gare: non è più modificabile.
+                    </div>
+                }
+
+                <div class="div-white">
+                    <SmartForm @ref="_smartForm"
+                               TDbContext="MainDbContext"
+                               DbContext="_dbContext"
+                               TEntity="Macchine"
+                               @bind-Entity="_item"
+                               MetaData="typeof(PersonalizzaAutoMetaData)"
+                               OnError="SmartForm_OnError"
+                               IsDisabled="@(_isDisabled || _bloccata)">
+                    </SmartForm>
+                </div>
+
+                <div class="my-3">
+                    <SmartFormButton DeleteButtonName="Elimina"
+                                     IsDeleteEnabled="@(!_isNew && !_bloccata)"
+                                     OnDeleteClick="(() => Delete())"
+                                     ModalTitle="Eliminare la tua auto?"
+                                     IsDisabled="@(_isDisabled || _bloccata)"
+                                     OnConfirmClick="(() => Confirm())"
+                                     OnCancelClick="(() => Back())"
+                                     OnSaveClick="(() => Apply())">
+                        <ModalBodyContent>
+                            Conferma di voler eliminare la tua auto?<br />Questa azione non è reversibile.
+                        </ModalBodyContent>
+                    </SmartFormButton>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code
+{
+    // /personalizzaauto/Id=<IdUtente>  (oppure solo /personalizzaauto: si usa l'utente loggato)
+    [Parameter]
+    public string? PrimaryKeysParam { get; set; }
+
+    // Link da usare nel menu
+    public static string UrlPerUtente(Guid idUtente) => $"/personalizzaauto/Id={idUtente}";
+
+    private const string _urlHome = "users";
+
+    private MainDbContext _dbContext { get; set; } = null!;
+    private MessageErrorPanel _errorMessage = null!;
+    private ISmartForm _smartForm = null!;
+
+    private Macchine? _item;
+    private Guid _idUtente;           // SEMPRE quello della sessione, mai quello preso da url o form
+
+    private bool? _itemFound = null;
+    private bool _isNew;
+    private bool _isDisabled = true;
+    private bool _bloccata;           // l'auto ha già gareggiato / è iscritta: non si tocca più
+    private string? _messaggioInfo;
+
+    protected override void OnInitialized()
+    {
+        _dbContext = _dbFactory.CreateDbContext();
+    }
+
+    // Entità vuota con i valori di default previsti dalla tabella Macchine
+    private static Macchine CreaNuovaMacchina() => new Macchine
+    {
+        Id = Guid.NewGuid(),
+        Tipo = "Supercar",
+        SaluteMaxGomme = 100,
+        TempoRicaricaGomme = 180,
+        CarburanteMax = 200,
+        TempoRicaricaCarburante = 60,
+        ModalitaNitro = 1
+    };
+
+    // "Id=<guid>" oppure "<guid>"
+    private static bool TryLeggiId(string? param, out Guid id)
+    {
+        id = Guid.Empty;
+        if (string.IsNullOrWhiteSpace(param))
+            return false;
+
+        int uguale = param.IndexOf('=');
+        string valore = uguale >= 0 ? param[(uguale + 1)..] : param;
+        return Guid.TryParse(Uri.UnescapeDataString(valore), out id);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Solo la prima volta (come OnInitialized())
+        if (!firstRender)
+            return;
+
+        try
+        {
+            // Utente loggato (lo stesso metodo usato in Simulazione)
+            var user = (await _authProvider.GetAuthenticationStateAsync()).User;
+            if (!Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out _idUtente))
+            {
+                _itemFound = false;
+                StateHasChanged();
+                return;
+            }
+
+            // Se nell'url c'è un id deve essere il suo: altrimenti si vedrebbe l'auto di un altro utente.
+            // Rispondo "non trovato" senza dire se quell'utente esiste.
+            if (!string.IsNullOrEmpty(PrimaryKeysParam)
+                && (!TryLeggiId(PrimaryKeysParam, out var idUrl) || idUrl != _idUtente))
+            {
+                _itemFound = false;
+                StateHasChanged();
+                return;
+            }
+
+            _item = await _dbContext.Set<Macchine>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.IdUtente == _idUtente);
+
+            _isNew = _item == null;
+
+            if (_isNew)
+            {
+                _item = CreaNuovaMacchina();
+                _isDisabled = false;   // abilito la modifica di default
+            }
+            else
+            {
+                int campionati = await _dbContext.Set<MacchineCampionati>().AsNoTracking().CountAsync(x => x.IdMacchina == _item!.Id);
+                int risultati = await _dbContext.Set<MacchinePiste>().AsNoTracking().CountAsync(x => x.IdMacchina == _item!.Id);
+                _bloccata = campionati > 0 || risultati > 0;
+            }
+
+            _itemFound = true;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            string error = "Errore imprevisto. Contattare un amministratore!";
+            _itemFound = false;
+            _errorMessage.Show(error);
+            _logger.LogError(ex, error);
+            StateHasChanged();
+        }
+    }
+
+    #region Bottoni e Funzioni
+
+    // Salvataggio dei dati
+    private bool Save()
+    {
+        try
+        {
+            _errorMessage.Clear();
+            _messaggioInfo = null;
+
+            if (_item == null || _bloccata)
+                return false;
+
+            bool isValid = _smartForm.IsValid();
+
+            if (isValid && !ValidaRegole())
+                isValid = false;
+
+            if (!isValid)
+                return false;
+
+            // L'auto è sempre dell'utente loggato (il valore non arriva mai dal form)
+            _item.IdUtente = _idUtente;
+
+            if (_isNew)
+                _dbContext.Set<Macchine>().Add(_item);
+            else
+                _dbContext.Set<Macchine>().Update(_item);
+
+            // non uso il save Async perchè il dispose potrebbe scattare prima della fine del salvataggio!
+            _dbContext.SaveChanges();
+
+            _isNew = false;
+            return true;
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            string error = $"Errore di concorrenza! \n{ex.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (DbUpdateException ex)
+        {
+            // Es. due salvataggi insieme: l'indice univoco su IdUtente / Nome blocca il duplicato
+            string error = $"Errore durante il salvataggio! \n{ex.InnerException?.Message}";
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            string error = ex.Message;
+            _errorMessage?.Show(error);
+            _logger.LogError(ex, error);
+            return false;
+        }
+    }
+
+    // Salva e torna alla home
+    public void Confirm()
+    {
+        if (Save())
+            _navigationManager.NavigateTo(_urlHome);
+    }
+
+    // Applica modifiche (resta sulla pagina)
+    public void Apply()
+    {
+        if (Save())
+        {
+            _smartForm.ForceStateHasChanged();
+            _messaggioInfo ??= "Auto salvata.";
+        }
+    }
+
+    // Non c'è una pagina di lista: si torna alla home utente
+    public void Back()
+    {
+        _navigationManager.NavigateTo(_urlHome);
+    }
+
+    private void Delete()
+    {
+        try
+        {
+            if (_item == null || _isNew || _bloccata)
+                return;
+
+            // Le chiavi esterne impediscono di eliminare un'auto già usata
+            int campionati = _dbContext.Set<MacchineCampionati>().AsNoTracking().Count(x => x.IdMacchina == _item.Id);
+            int risultati = _dbContext.Set<MacchinePiste>().AsNoTracking().Count(x => x.IdMacchina == _item.Id);
+            int richieste = _dbContext.Set<RichiesteUtenti>().AsNoTracking().Count(x => x.IdMacchina == _item.Id);
+
+            if (campionati > 0 || risultati > 0 || richieste > 0)
+            {
+                _errorMessage.Show(
+                    $"Impossibile eliminare l'auto '{_item.Nome}'." + Environment.NewLine +
+                    $"Iscrizioni a campionati: {campionati}. Risultati: {risultati}. Richieste di iscrizione: {richieste}.");
+                return;
+            }
+
+            _dbContext.Set<MacchineScuderie>().RemoveRange(
+                _dbContext.Set<MacchineScuderie>().Where(x => x.IdMacchina == _item.Id).ToList());
+
+            _dbContext.Set<Macchine>().Remove(_item);
+            _dbContext.SaveChanges();
+
+            _navigationManager.NavigateTo(_urlHome);
+        }
+        catch (Exception ex)
+        {
+            const string error = "Errore imprevisto durante l'eliminazione dell'auto.";
+            _errorMessage.Show(error);
+            _logger.LogError(ex, "Errore durante l'eliminazione dell'auto {MacchinaId}", _item?.Id);
+        }
+    }
+
+    #endregion Bottoni e Funzioni
+
+    #region Regole di business
+
+    // Limiti dei valori per evitare auto "impossibili".
+    // ATTENZIONE: valori di esempio, da tarare su quelli delle macchine create dall'admin.
+    private static readonly (string Nome, Func<Macchine, double> Valore, double Min, double Max)[] _limiti =
+    {
+        ("La velocità",                 m => m.Velocita,                1,   300),
+        ("La velocità del nitro",       m => m.VelocitaNitro,           1,   600),
+        ("La salute massima gomme",     m => m.SaluteMaxGomme,          1,   200),
+        ("Il consumo delle gomme",      m => m.ConsumoGomme,            0.1, 100),
+        ("Il carburante massimo",       m => m.CarburanteMax,           1,   500),
+        ("Il consumo di carburante",    m => m.ConsumoCarburante,       0.1, 100),
+        ("Il consumo del nitro",        m => m.ConsumoNitro,            0.1, 100),
+        ("Il tempo ricarica gomme",     m => m.TempoRicaricaGomme,      1,   600),
+        ("Il tempo ricarica carburante",m => m.TempoRicaricaCarburante, 1,   600),
+    };
+
+    // Regole che il SmartForm non controlla da solo. Ritorna false (mostrando l'errore) se non rispettate.
+    private bool ValidaRegole()
+    {
+        if (_item == null)
+            return false;
+
+        _item.Nome = (_item.Nome ?? "").Trim();
+
+        // Una sola auto per utente (controllo anche sul DB: indice univoco su IdUtente)
+        if (_isNew && _dbContext.Set<Macchine>().AsNoTracking().Any(m => m.IdUtente == _idUtente))
+        {
+            _errorMessage.Show("Hai già creato la tua auto personalizzata.");
+            return false;
+        }
+
+        if (_dbContext.Set<Macchine>().AsNoTracking().Any(m => m.Nome == _item.Nome && m.Id != _item.Id))
+        {
+            _errorMessage.Show("Esiste già una macchina con questo nome. Scegline un altro.");
+            return false;
+        }
+
+        foreach (var (nome, valore, min, max) in _limiti)
+        {
+            double v = valore(_item);
+            if (v < min || v > max)
+            {
+                _errorMessage.Show($"{nome} deve essere compreso tra {min} e {max}.");
+                return false;
+            }
+        }
+
+        if (_item.ConsumoCarburante > _item.CarburanteMax)
+        {
+            _errorMessage.Show("Il consumo del carburante non può essere superiore alla quantità di carburante totale.");
+            return false;
+        }
+
+        if (_item.ConsumoNitro > _item.CarburanteMax)
+        {
+            _errorMessage.Show("Il consumo del nitro non può essere superiore alla quantità di carburante totale.");
+            return false;
+        }
+
+        // Applicato per ultimo: modifica il valore solo se tutti gli altri controlli sono passati
+        if (_item.VelocitaNitro < _item.Velocita)
+        {
+            _item.VelocitaNitro += _item.Velocita;
+            _messaggioInfo = $"Velocità del nitro impostata a {_item.VelocitaNitro}";
+        }
+
+        return true;
+    }
+
+    #endregion Regole di business
+
+    private void SmartForm_OnError(SmartError smartError)
+    {
+        _errorMessage.Show(smartError.UserMessage);
+    }
+
+    public void Dispose()
+    {
+        _dbContext?.Dispose();
+    }
+}

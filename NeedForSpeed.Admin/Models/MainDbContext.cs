@@ -108,6 +108,8 @@ public partial class MainDbContext : DbContext
             entity.Property(e => e.TempoRicaricaGomme).HasDefaultValueSql("((180))");
 
             entity.HasOne(d => d.IdPilotaNavigation).WithMany(p => p.Macchine).HasConstraintName("FK__Macchine__IdPilo__153B1FDF");
+
+            entity.HasOne(d => d.IdUtenteNavigation).WithMany(p => p.Macchine).HasConstraintName("FK__Macchine__IdUten__338A9CD5");
         });
 
         modelBuilder.Entity<MacchineCampionati>(entity =>

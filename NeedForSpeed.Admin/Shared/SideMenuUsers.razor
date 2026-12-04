@@ -78,6 +78,18 @@
                     }
                 });
 
+                var idUtente = _user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                _menu.Add(new MenuGroup(isCollapsed: false)
+                {
+                    Name = "Garage",
+                    Icon = "fas fa-car",
+                    Path = "Garage",
+                    IMenuList = new List<IMenu>() {
+                    new MenuItem() { Name = "La mia auto", Url = $"/personalizzaauto/Id={idUtente}" }
+                    }
+                });
+
             }
         }
         catch (Exception ex)

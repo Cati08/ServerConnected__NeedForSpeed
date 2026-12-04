@@ -47,7 +47,7 @@
   - Sezione di Sinistra: Nome della Pista1, Lunghezza, Tipo di terreno + ExtentionRow
      - mettere un secondo RenderFragment che faccia vedere: Nome della Macchina1, Tipo di Macchina, Secondi sulla Pista
    - Sezione di Destra: Nome della Macchina1, Velocità, Secondi totali del campionato(i tempi di tutte le piste di quel campionato per quella macchina sommati)
- - [ ] Dividere la pagina dei risultati in:
+ - [x] Dividere la pagina dei risultati in:
    - log delle gare --> se IdCampionato == null
    - log dei campionati --> se IdCampionato != null lascio la pagina che ho ora
 
@@ -99,7 +99,17 @@
 - [x] Mettere il filtro della data nei campionati
 - [x] evitare che uno stesso pilota possa gareggiare su una stessa gara/campionato su due auto diverse.
 
-
+## Personalizza
+- [ ] Creare una tabella UtenteVeicoloPersonalizzato --> IdUtente Unique //così che un utente può creare una sola macchina personalizzata
+- [ ] Creare una tabella UtentePilotaPersonalizzato --> IdUtente Unique  //così che un utente può creare un solo pilota personalizzato
+- [ ] Modificare la tabella delle macchina aggiungendo il campo IdUtente NULL così da separare le macchine a disposizione di tutti e quelle personalizzate.
+- [ ] Nella pagina di visualizzazione delle macchine a lato utente non devono essere visibili le auto con IdUtente != NULL
+- [ ] Creare una pagina dove si può creare il proprio pilota (1 solo)
+    - il Pilota guadagna più esperienza se utilizza la macchina personalizzata creata dall'utente con l'IdUtente uguale all'IdUtente del pilota personalizzato
+- [ ] Creare una pagina dove si può creare la propria auto (1 sola)
+  - La macchina parte con delle prestazioni basse
+  - se arriva nel podio durante un campionato o una gara vengono assegnati delle monete che può spendere per potenziare la propria macchina.
+- [ ] 
 
 
 
