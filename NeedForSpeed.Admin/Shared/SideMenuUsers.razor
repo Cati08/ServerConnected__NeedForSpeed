@@ -67,16 +67,6 @@
                     }
                 });
 
-                _menu.Add(new MenuGroup(isCollapsed: false)
-                {
-                    Name = "Accedi",
-                    Icon = "fas fa-user-circle",
-                    Path = "Accedi",
-
-                    IMenuList = new List<IMenu>() {
-                        new MenuItem() { Name = "login", Url = "/login" }
-                    }
-                });
 
                 var idUtente = _user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
@@ -90,6 +80,16 @@
                     }
                 });
 
+                _menu.Add(new MenuGroup(isCollapsed: false)
+                {
+                    Name = "Accedi",
+                    Icon = "fas fa-user-circle",
+                    Path = "Accedi",
+
+                    IMenuList = new List<IMenu>() {
+                        new MenuItem() { Name = "login", Url = "/login" }
+                    }
+                });
             }
         }
         catch (Exception ex)
